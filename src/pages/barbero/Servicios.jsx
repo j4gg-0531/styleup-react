@@ -55,7 +55,7 @@ export default function Servicios() {
         barberiaService.getTodas(),
       ]);
       const barberoActual = todosBarberos.find(
-        (b) => b.nombre?.toLowerCase() === user?.nombre?.toLowerCase()
+        (b) => `${b.nombre} ${b.apellido}`.trim().toLowerCase() === user?.nombre?.toLowerCase()
       );
       const barb = todasBarberias.find(
         (b) => b.barberoIds?.includes(barberoActual?.id)
