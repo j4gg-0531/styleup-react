@@ -161,7 +161,7 @@ export default function Horarios() {
     const result = await horariosService.aceptarPropuestaAdmin(id, user.cedula);
     if (result) {
       setPropuestasAdmin(horariosService.getPropuestasAdminByBarbero(user.nombre));
-      cargarHorarios(user.cedula);
+      await cargarHorarios(user.cedula);
       toast.success('Propuesta aceptada. Tu horario ha sido actualizado.');
       try {
         await notificacionesService.crear({

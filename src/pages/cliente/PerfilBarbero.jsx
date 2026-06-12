@@ -148,7 +148,7 @@ export default function PerfilBarbero() {
         clienteNombre: user.nombre,
         servicio: { ...servicioSel, dur: serviciosService.getDuracion(servicioSel.id) },
         barbero:  { id: barbero.id, name: nombreCompleto },
-        fecha: diaObj?.fecha ? diaObj.fecha.toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        fecha: diaObj?.fecha ? `${diaObj.fecha.getFullYear()}-${String(diaObj.fecha.getMonth()+1).padStart(2,'0')}-${String(diaObj.fecha.getDate()).padStart(2,'0')}` : new Date().toISOString().split('T')[0],
         fechaDia:  diaSeleccionado,
         fechaMes:  diaObj?.name || '',
         fechaAnio: diaObj?.fecha ? String(diaObj.fecha.getFullYear()) : String(new Date().getFullYear()),

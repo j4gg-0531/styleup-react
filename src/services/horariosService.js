@@ -171,7 +171,9 @@ export const horariosService = {
       if (partes.length < 2) continue;
       const fecha = new Date(lunes);
       fecha.setDate(lunes.getDate() + (i - 1));
-      const fechaStr = fecha.toISOString().split('T')[0];
+      const dd = String(fecha.getDate()).padStart(2, '0');
+      const mm = String(fecha.getMonth() + 1).padStart(2, '0');
+      const fechaStr = `${fecha.getFullYear()}-${mm}-${dd}`;
       try {
         await api.post('/horarios', {
           cedula_barbero: cedulaBarbero,

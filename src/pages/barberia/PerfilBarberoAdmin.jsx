@@ -31,10 +31,12 @@ function horariosASemanal(lista) {
   for (let i = 0; i < 7; i++) {
     const fecha = new Date(lunes);
     fecha.setDate(lunes.getDate() + i);
-    const fechaStr = fecha.toISOString().split('T')[0];
+    const dd = String(fecha.getDate()).padStart(2, '0');
+    const mm = String(fecha.getMonth() + 1).padStart(2, '0');
+    const fechaStr = `${fecha.getFullYear()}-${mm}-${dd}`;
     const match = lista.find((h) => h.fecha?.split('T')[0] === fechaStr);
     if (match) {
-      res[NOMBRES_DIAS[i]] = match.rango || `${match.horaInicio}–${match.horaFin}`;
+      res[NOMBRES_DIAS[(i + 1) % 7]] = match.rango || `${match.horaInicio}–${match.horaFin}`;
     }
   }
   return res;

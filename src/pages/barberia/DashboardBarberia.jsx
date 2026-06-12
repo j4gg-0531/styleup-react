@@ -18,7 +18,7 @@ export default function DashboardBarberia() {
   const [citas, setCitas] = useState([]);
   const ofertasActivas = ofertas.filter((o) => o.estado === 'activa').length;
   const hoy = new Date();
-  const hoyStr = hoy.toISOString().split('T')[0];
+  const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
 
   useEffect(() => {
     if (!barberiaId) return;
