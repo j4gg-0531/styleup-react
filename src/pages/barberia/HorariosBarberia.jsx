@@ -57,12 +57,24 @@ export default function HorariosBarberia() {
     cargarPropuestas();
   }, [cargarPropuestas]);
 
+  const cargarHorarios = useCallback(async () => {
+    const map = {};
+    for (const b of barberos) {
+      try {
+        const h = await horariosService.getHorarioAdmin(b.id);
+        map[b.id] = h;
+      } catch { map[b.id] = {}; }
+    }
+    setHorariosPorBarbero(map);
+  }, [barberos]);
+
   const handleAceptar = async (id) => {
     try {
       const result = await horariosService.aceptarPropuesta(id);
       if (result) {
         toast.success(`Horario aceptado — ${result.barberoNombre}`);
         cargarPropuestas();
+        cargarHorarios();
       }
     } catch { /* silent */ }
   };

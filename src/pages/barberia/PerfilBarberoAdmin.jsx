@@ -331,6 +331,7 @@ export default function PerfilBarberoAdmin() {
                   <button className="btn btn-success btn-sm" onClick={async () => {
                     horariosService.crearPropuestaAdmin({
                       barberoNombre: nombreCompleto,
+                      cedulaBarbero: barbero?.id,
                       barberiaNombreDueno: user?.nombre || '',
                       barberiaNombre: barberiaNombre,
                       horario: horarioEdit,
@@ -348,6 +349,10 @@ export default function PerfilBarberoAdmin() {
                     setEditandoHorario(false);
                     setMsgAdmin({ tipo: 'success', texto: `Propuesta enviada a ${nombreCompleto}. Espera su aprobación.` });
                     setTimeout(() => setMsgAdmin(null), 4000);
+                    try {
+                      const raw = await horariosService.getHorariosByCedula(barbero.id);
+                      setHorarioSemanal(horariosASemanal(raw));
+                    } catch { setHorarioSemanal({}); }
                   }}>
                     <Save size={16} /> Enviar propuesta
                   </button>

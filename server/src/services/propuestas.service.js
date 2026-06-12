@@ -1,5 +1,6 @@
 const prisma = require('../lib/prisma')
 const notificacionesService = require('./notificaciones.service')
+const horarioService = require('./horarios.service')
 
 const obtenerPorBarbero = async (cedulaBarbero) => {
   return await prisma.propuestas_horario.findMany({
@@ -113,6 +114,30 @@ const aceptar = async (id) => {
       fecha_respuesta: new Date(),
     },
   })
+
+  // Crear horario_barbero para cada día de la propuesta
+  try {
+    if (propuesta) {
+      const ahora = new Date()
+      const año = ahora.getFullYear()
+      const mes = ahora.getMonth()
+      for (const dia of (propuesta.dias || [])) {
+        try {
+          await horarioService.crear({
+            cedula_barbero: propuesta.cedula_barbero,
+            id_estado: 1,
+            hora_inicio: propuesta.hora_inicio,
+            hora_fin: propuesta.hora_fin,
+            fecha: `${año}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`,
+          })
+        } catch (e) {
+          console.error(`[propuestas] Error al crear horario para día ${dia}:`, e.message)
+        }
+      }
+    }
+  } catch (e) {
+    console.error('[propuestas] Error al generar horarios al aceptar:', e)
+  }
 
   try {
     if (propuesta) {

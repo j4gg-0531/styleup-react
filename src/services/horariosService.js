@@ -123,6 +123,7 @@ export const horariosService = {
       id: 'prop_admin_' + Date.now().toString(),
       origen: 'barberia',
       barberoNombre: datos.barberoNombre,
+      cedulaBarbero: datos.cedulaBarbero,
       barberiaNombreDueno: datos.barberiaNombreDueno,
       barberiaNombre: datos.barberiaNombre,
       horario: datos.horario,
@@ -140,7 +141,7 @@ export const horariosService = {
     return data.filter((p) => p.barberoNombre === barberoNombre && p.origen === 'barberia');
   },
 
-  aceptarPropuestaAdmin(propuestaId) {
+  async aceptarPropuestaAdmin(propuestaId, cedulaBarbero) {
     const key = 'styleup_propuestas_admin';
     const propuestas = JSON.parse(sessionStorage.getItem(key) || '[]');
     const idx = propuestas.findIndex((p) => p.id === propuestaId);
@@ -154,6 +155,35 @@ export const horariosService = {
     const data = JSON.parse(sessionStorage.getItem(adminKey) || '{}');
     data[propuesta.barberoNombre] = propuesta.horario;
     sessionStorage.setItem(adminKey, JSON.stringify(data));
+
+    // Crear horario_barbero para cada día con turno definido
+    const horario = propuesta.horario || {};
+    const NOMBRES_DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const hoy = new Date();
+    const diaSem = hoy.getDay();
+    const lunes = new Date(hoy);
+    lunes.setDate(hoy.getDate() - (diaSem === 0 ? 6 : diaSem - 1));
+    for (let i = 1; i <= 6; i++) {
+      const diaNombre = NOMBRES_DIAS[i];
+      const turno = horario[diaNombre];
+      if (!turno || turno === '—' || turno === 'Descanso') continue;
+      const partes = turno.split(/[–—]/);
+      if (partes.length < 2) continue;
+      const fecha = new Date(lunes);
+      fecha.setDate(lunes.getDate() + (i - 1));
+      const fechaStr = fecha.toISOString().split('T')[0];
+      try {
+        await api.post('/horarios', {
+          cedula_barbero: cedulaBarbero,
+          fecha: fechaStr,
+          hora_inicio: partes[0].trim(),
+          hora_fin: partes[1].trim(),
+          id_estado: 1,
+        });
+      } catch (e) {
+        console.error('[aceptarPropuestaAdmin] Error al crear horario:', e);
+      }
+    }
     return propuesta;
   },
 
