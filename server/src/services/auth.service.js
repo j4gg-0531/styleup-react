@@ -66,11 +66,11 @@ const loginBarberia = async (correo, contrasena) => {
   if (!valid) throw new Error('Contraseña incorrecta')
 
   const token = jwt.sign(
-    { id: barberia.id, tipo: 'barberia', nombre: barberia.nombre_dueno },
+    { id: barberia.id, tipo: 'barberia', nombre: barberia.nombre },
     process.env.JWT_SECRET,
     { expiresIn: '8h' }
   )
-  return { token, nombre: barberia.nombre_dueno, tipo: 'barberia', barberiaId: barberia.id }
+  return { token, nombre: barberia.nombre, tipo: 'barberia', barberiaId: barberia.id }
 }
 
 const registrarBarberia = async (data) => {
@@ -90,11 +90,11 @@ const registrarBarberia = async (data) => {
     }
   })
   const token = jwt.sign(
-    { id: barberia.id, tipo: 'barberia', nombre: barberia.nombre_dueno },
+    { id: barberia.id, tipo: 'barberia', nombre: barberia.nombre },
     process.env.JWT_SECRET,
     { expiresIn: '8h' }
   )
-  return { token, nombre: barberia.nombre_dueno, tipo: 'barberia', barberiaId: barberia.id }
+  return { token, nombre: barberia.nombre, tipo: 'barberia', barberiaId: barberia.id }
 }
 
 const cambiarPassword = async (usuario, passwordActual, passwordNueva) => {

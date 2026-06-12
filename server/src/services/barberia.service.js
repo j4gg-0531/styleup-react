@@ -61,7 +61,7 @@ const obtenerPorId = async (id) => {
 
 const obtenerPorNombreDueno = async (nombreDueno) => {
   const barberia = await prisma.barberias.findFirst({
-    where: { nombre_dueno: nombreDueno },
+    where: { nombre: nombreDueno },
     include: {
       barberia_barberos: {
         where: { activo: true },

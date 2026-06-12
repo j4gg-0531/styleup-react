@@ -105,7 +105,7 @@ export const barberiaService = {
       }
     } catch {}
     const cache = leer();
-    const found = cache.find((b) => b.nombre_dueno === nombreDueno);
+    const found = cache.find((b) => b.nombre === nombreDueno);
     return found ? mapearBarberia(found) : null;
   },
 

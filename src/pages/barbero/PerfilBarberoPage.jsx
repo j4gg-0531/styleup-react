@@ -757,7 +757,7 @@ export default function PerfilBarberoPage() {
                     await notificacionesService.crear({
                       tipo: 'renuncia_barbero',
                       paraRol: 'barberia',
-                      paraNombre: barberia.nombreDueno,
+                      paraNombre: barberia.nombre,
                       deRol: 'barbero',
                       deNombre: user?.nombre || 'Barbero',
                       mensaje: `${user?.nombre} ha renunciado a tu barbería`,
