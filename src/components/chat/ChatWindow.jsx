@@ -1,6 +1,6 @@
 // src/components/Chat/ChatWindow.jsx
 import { useState, useEffect, useRef } from 'react';
-import { MessageCircle, ArrowLeft, X, User, Scissors, Send, Image, Trash2 } from 'lucide-react';
+import { MessageCircle, ArrowLeft, X, User, Scissors, Send, Image, Trash2, Building2 } from 'lucide-react';
 import { chatService } from '../../services/chatService.js';
 import { barberosService } from '../../services/barberosService.js';
 import { barberiaService } from '../../services/barberiaService.js';
@@ -26,6 +26,7 @@ export default function ChatWindow({ usuarioActual, rolActual, onClose, conversa
   const mensajesEndRef = useRef(null);
 
   const [barberos, setBarberos] = useState([]);
+  const [misBarberias, setMisBarberias] = useState([]);
 
   useEffect(() => {
     if (conversacionInicial) {
@@ -43,6 +44,19 @@ export default function ChatWindow({ usuarioActual, rolActual, onClose, conversa
         filtrados = todos.filter((b) => ids.includes(b.id));
       }
       setBarberos(filtrados);
+
+      if (rolActual === 'barbero') {
+        const todasLasBarberias = await barberiaService.getTodas();
+        const barberoActual = todos.find(
+          (b) => `${b.nombre} ${b.apellido}`.trim().toLowerCase() === usuarioActual?.toLowerCase()
+        );
+        if (barberoActual) {
+          const encontradas = todasLasBarberias.filter(
+            (b) => b.barberoIds?.includes(barberoActual.id)
+          );
+          setMisBarberias(encontradas);
+        }
+      }
     };
     load();
   }, [rolActual]);
@@ -264,7 +278,51 @@ export default function ChatWindow({ usuarioActual, rolActual, onClose, conversa
             </div>
           )}
 
-          {/* Lista de barberos para iniciar chat */}
+          {/* Mis barberos (barbería) */}
+          {rolActual === 'barberia' && barberos.length > 0 && (
+            <div>
+              <div style={{
+                padding: '10px 16px 4px', fontSize: '0.72rem',
+                color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.06em',
+              }}>
+                Mis barberos
+              </div>
+              {barberos.map((b) => {
+                const nombreCompleto = `${b.nombre} ${b.apellido}`;
+                const yaExiste = conversaciones.some((c) => c.otroUsuario === nombreCompleto);
+                if (yaExiste) return null;
+                return (
+                  <div
+                    key={b.id}
+                    onClick={() => abrirConversacion(nombreCompleto)}
+                    style={{
+                      padding: '12px 16px', cursor: 'pointer',
+                      borderBottom: '1px solid var(--border)',
+                      transition: 'background 0.2s',
+                      display: 'flex', alignItems: 'center', gap: 12,
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--surface2)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <div style={{
+                      width: 40, height: 40, borderRadius: '50%',
+                      background: 'linear-gradient(135deg, var(--cobre), var(--cobre-light))',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '1.1rem', flexShrink: 0,
+                    }}>
+                      <Scissors size={18} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{nombreCompleto}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4 }}><Scissors size={12} /> {b.especialidad}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Lista de barberos para iniciar chat (cliente) */}
           {rolActual === 'cliente' && (
             <div>
               <div style={{
@@ -311,7 +369,48 @@ export default function ChatWindow({ usuarioActual, rolActual, onClose, conversa
             </div>
           )}
 
-          {conversaciones.length === 0 && rolActual === 'barbero' && (
+          {rolActual === 'barbero' && misBarberias.length > 0 && (
+            <div>
+              <div style={{
+                padding: '10px 16px 4px', fontSize: '0.72rem',
+                color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.06em',
+              }}>
+                Mi barbería
+              </div>
+              {misBarberias.map((b) => {
+                const yaExiste = conversaciones.some((c) => c.otroUsuario === b.nombre);
+                if (yaExiste) return null;
+                return (
+                  <div
+                    key={b.id}
+                    onClick={() => abrirConversacion(b.nombre)}
+                    style={{
+                      padding: '12px 16px', cursor: 'pointer',
+                      borderBottom: '1px solid var(--border)',
+                      transition: 'background 0.2s',
+                      display: 'flex', alignItems: 'center', gap: 12,
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--surface2)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <div style={{
+                      width: 40, height: 40, borderRadius: '50%',
+                      background: 'linear-gradient(135deg, var(--cobre), var(--cobre-light))',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '1.1rem', flexShrink: 0,
+                    }}>
+                      <Building2 size={18} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{b.nombre}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {conversaciones.length === 0 && misBarberias.length === 0 && rolActual === 'barbero' && (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--muted)', fontSize: '0.88rem' }}>
               No tienes conversaciones aún.{'\n'}
               Los clientes podrán escribirte desde su cuenta.
