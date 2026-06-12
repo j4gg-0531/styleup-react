@@ -1,6 +1,16 @@
 import { api } from './api.js';
 
 const STORAGE_KEY = 'styleup_barberias';
+const CACHE_VER_KEY = 'styleup_cache_version';
+const CACHE_VER = 'v2';
+
+function revisarCache() {
+  if (sessionStorage.getItem(CACHE_VER_KEY) !== CACHE_VER) {
+    sessionStorage.removeItem(STORAGE_KEY);
+    sessionStorage.setItem(CACHE_VER_KEY, CACHE_VER);
+  }
+}
+revisarCache();
 
 const mapearBarberia = (b) => ({
   id: b.id,

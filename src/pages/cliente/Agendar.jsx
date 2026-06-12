@@ -61,7 +61,7 @@ export default function Agendar() {
   // ── Todos los barberos ──────────────────────────────────────────────────
   useEffect(() => {
     const load = async () => {
-      const todos = await barberosService.getTodos();
+      const todos = await barberosService.getTodos(true);
       setTodosBarberos(todos);
     };
     load();

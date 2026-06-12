@@ -120,7 +120,7 @@ export default function Registro() {
                 <div className="section-title">Datos profesionales</div>
                 <div className="form-group">
                   <label className="form-label">Especialidad *</label>
-                  <select className="form-control" value={form.especialidad} onChange={set('especialidad')}>
+                  <select className="form-control" value={form.especialidad} onChange={set('especialidad')} required>
                     <option value="">Selecciona una especialidad</option>
                     <option value="E001">Corte a tijera (30 min)</option>
                     <option value="E002">Degradado / Fade (25 min)</option>

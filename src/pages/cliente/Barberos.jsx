@@ -32,7 +32,7 @@ export default function Barberos() {
   useEffect(() => {
     const fetchData = async () => {
       const [todos, paraMapa] = await Promise.all([
-        barberosService.getTodos(),
+        barberosService.getTodos(true),
         barberiaService.getParaMapa(),
       ]);
       setBarberos(todos);

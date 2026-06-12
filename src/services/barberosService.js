@@ -1,6 +1,15 @@
 import { api } from './api.js';
 
 const BARBEROS_KEY = 'styleup_barberos_cache';
+const CACHE_VER_KEY = 'styleup_cache_version';
+const CACHE_VER = 'v2';
+
+function revisarCache() {
+  if (sessionStorage.getItem(CACHE_VER_KEY) !== CACHE_VER) {
+    sessionStorage.removeItem(BARBEROS_KEY);
+    sessionStorage.setItem(CACHE_VER_KEY, CACHE_VER);
+  }
+}
 
 const mapearBarbero = (b) => ({
   id: b.cedula_barbero,
@@ -30,6 +39,7 @@ function guardar(data) {
   sessionStorage.setItem(BARBEROS_KEY, JSON.stringify(data));
 }
 
+revisarCache();
 let fetchPromise = null;
 
 export const barberosService = {
