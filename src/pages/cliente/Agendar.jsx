@@ -15,7 +15,7 @@ import {
   generarSlots,
   filtrarBarberosPorServicio,
 } from '../../services/agendamientoService.js';
-import { Calendar, Smartphone, Check, Scissors, Clock, ArrowLeft, ArrowRight, Circle, Frown, CheckCircle, Zap } from 'lucide-react';
+import { Calendar, Smartphone, Check, Scissors, Clock, ArrowLeft, ArrowRight, Circle, Frown, CheckCircle, Zap, AlertTriangle } from 'lucide-react';
 import { preciosService } from '../../services/preciosService.js';
 
 // ── Catálogo de servicios ──────────────────────────────────────────────────
@@ -46,6 +46,7 @@ export default function Agendar() {
   });
   const [msgs, setMsgs]         = useState({});
   const [confirmado, setConfirmado] = useState(false);
+  const [confirmarError, setConfirmarError] = useState(null);
   const navigate = useNavigate();
 
   const { user }        = useAuth();
@@ -123,19 +124,24 @@ export default function Agendar() {
 
   // ── Confirmación ───────────────────────────────────────────────────────
   const confirmar = async () => {
-    await agregarCita({
-      clienteNombre: user.nombre,
-      servicio: sel.servicio,
-      barbero:  { id: sel.barbero.id, name: `${sel.barbero.nombre} ${sel.barbero.apellido}` },
-      fechaDia:  HOY_NUM,
-      fechaMes:  HOY_MES,
-      fechaAnio: HOY_ANIO,
-      horaInicio: sel.slot.horaInicio,
-      horaFin:    sel.slot.horaFin,
-      hora:       sel.slot.horaInicio, // compatibilidad con vistas que usan "hora"
-    });
-    setConfirmado(true);
-    setTimeout(() => navigate('/cliente'), 2200);
+    try {
+      setConfirmarError(null);
+      await agregarCita({
+        clienteNombre: user.nombre,
+        servicio: sel.servicio,
+        barbero:  { id: sel.barbero.id, name: `${sel.barbero.nombre} ${sel.barbero.apellido}` },
+        fechaDia:  HOY_NUM,
+        fechaMes:  HOY_MES,
+        fechaAnio: HOY_ANIO,
+        horaInicio: sel.slot.horaInicio,
+        horaFin:    sel.slot.horaFin,
+        hora:       sel.slot.horaInicio,
+      });
+      setConfirmado(true);
+      setTimeout(() => navigate('/cliente'), 2200);
+    } catch (e) {
+      setConfirmarError(e.message || 'Error al agendar la cita. Intenta de nuevo.');
+    }
   };
 
   // ── Formato precio ─────────────────────────────────────────────────────
@@ -442,6 +448,11 @@ export default function Agendar() {
               <Smartphone size={14} /> Recibirás un recordatorio por Telegram 1 hora antes de tu cita.
             </div>
 
+            {confirmarError && (
+              <div className="alert alert-error" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <AlertTriangle size={16} /> {confirmarError}
+              </div>
+            )}
             {confirmado && (
               <div className="alert alert-success" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <CheckCircle size={16} /> ¡Cita agendada con éxito! Redirigiendo...

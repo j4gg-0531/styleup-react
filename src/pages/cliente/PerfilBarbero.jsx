@@ -50,6 +50,8 @@ export default function PerfilBarbero() {
   const [mostrarQueja, setMostrarQueja] = useState(false);
   const [quejaTexto, setQuejaTexto] = useState('');
   const [quejaEnviada, setQuejaEnviada] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmarError, setConfirmarError] = useState(null);
 
   useEffect(() => {
     if (barbero) cargarHorarios(barbero.id);
@@ -59,7 +61,20 @@ export default function PerfilBarbero() {
   useEffect(() => {
     if (!barbero) return;
     const nc = `${barbero.nombre} ${barbero.apellido}`;
-    preciosService.getPreciosByBarbero(nc).then(setPrecios).catch(() => setPrecios([]));
+    preciosService.getPreciosByBarbero(nc, barbero.id).then(setPrecios).catch(() => setPrecios([]));
+  }, [barbero]);
+
+  const [configServ, setConfigServ] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('styleup_servicios_config');
+      if (!raw) return {};
+      return JSON.parse(raw)[id] || {};
+    } catch { return {}; }
+  });
+  useEffect(() => {
+    if (!barbero) return;
+    const nc = `${barbero.nombre} ${barbero.apellido}`;
+    preciosService.getConfigServicios(nc, barbero.id).then(setConfigServ).catch(() => setConfigServ({}));
   }, [barbero]);
 
   const [semanaOffset, setSemanaOffset] = useState(0);
@@ -95,7 +110,7 @@ export default function PerfilBarbero() {
   useEffect(() => {
     if (!barbero || !diaSeleccionado) return;
     const nc = `${barbero.nombre} ${barbero.apellido}`;
-    citasService.getCitasBarberoEnDia(nc, diaSeleccionado)
+    citasService.getCitasBarberoEnDia(nc, diaSeleccionado, barbero.id)
       .then(setCitasExistentes)
       .catch(() => setCitasExistentes([]));
   }, [barbero, diaSeleccionado]);
@@ -122,21 +137,31 @@ export default function PerfilBarbero() {
       style: 'currency', currency: 'COP', minimumFractionDigits: 0,
     }).format(n);
 
-  const handleConfirmar = () => {
+  const handleConfirmar = async () => {
     if (!diaSeleccionado || !servicioSel || !slotSel) return;
-    agregarCita({
-      clienteNombre: user.nombre,
-      servicio: { ...servicioSel, dur: serviciosService.getDuracion(servicioSel.id) },
-      barbero:  { id: barbero.id, name: nombreCompleto },
-      fechaDia:  diaSeleccionado,
-      fechaMes:  diasSemana.find((d) => d.num === diaSeleccionado)?.name || '',
-      fechaAnio: String(new Date().getFullYear()),
-      horaInicio: slotSel.horaInicio,
-      horaFin:    slotSel.horaFin,
-      hora:       slotSel.horaInicio, // compatibilidad con otras vistas
-    });
-    setConfirmado(true);
-    setTimeout(() => navigate('/cliente'), 2000);
+    if (submitting) return;
+    setSubmitting(true);
+    setConfirmarError(null);
+    try {
+      const diaObj = diasSemana.find((d) => d.num === diaSeleccionado);
+      await agregarCita({
+        clienteNombre: user.nombre,
+        servicio: { ...servicioSel, dur: serviciosService.getDuracion(servicioSel.id) },
+        barbero:  { id: barbero.id, name: nombreCompleto },
+        fecha: diaObj?.fecha ? diaObj.fecha.toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        fechaDia:  diaSeleccionado,
+        fechaMes:  diaObj?.name || '',
+        fechaAnio: diaObj?.fecha ? String(diaObj.fecha.getFullYear()) : String(new Date().getFullYear()),
+        horaInicio: slotSel.horaInicio,
+        horaFin:    slotSel.horaFin,
+        hora:       slotSel.horaInicio,
+      });
+      setConfirmado(true);
+      setTimeout(() => navigate('/cliente'), 1000);
+    } catch (e) {
+      setSubmitting(false);
+      setConfirmarError(e.message || 'Error al agendar la cita. Intenta de nuevo.');
+    }
   };
 
   const ubicacion = barberia
@@ -266,6 +291,7 @@ export default function PerfilBarbero() {
             </div>
             <div style={{ padding: '8px 16px' }}>
               {Object.entries(serviciosService.getAll()).map(([sid, svc]) => {
+                if (configServ[sid]?.activo === false) return null;
                 const duracion = svc.duracion;
                 const precio = precios[sid] || preciosService.getPrecioServicio(nombreCompleto, sid);
                 const esSel  = servicioSel?.id === sid;
@@ -492,6 +518,11 @@ export default function PerfilBarbero() {
               <div className="alert alert-info" style={{ marginTop: 12, marginBottom: 12 }}>
                 <Smartphone size={14} /> Recibirás un recordatorio por Telegram 1 hora antes.
               </div>
+              {confirmarError && (
+                <div className="alert alert-error" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <AlertTriangle size={16} /> {confirmarError}
+                </div>
+              )}
               {confirmado && (
                 <div className="alert alert-success" style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
                   <CheckCircle size={16} /> ¡Cita agendada! Redirigiendo...
@@ -501,8 +532,8 @@ export default function PerfilBarbero() {
                 <button className="btn btn-outline" onClick={() => setSlotSel(null)}>
                   <ArrowLeft size={16} /> Modificar hora
                 </button>
-                <button className="btn btn-success btn-lg" onClick={handleConfirmar} disabled={confirmado}>
-                  <Check size={16} /> Confirmar cita
+                <button className="btn btn-success btn-lg" onClick={handleConfirmar} disabled={confirmado || submitting}>
+                  {submitting ? <>Procesando...</> : <><Check size={16} /> Confirmar cita</>}
                 </button>
               </div>
             </div>

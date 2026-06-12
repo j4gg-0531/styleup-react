@@ -24,8 +24,8 @@ export default function Historial() {
 
   const historialFiltrado = filtroFecha
     ? citasHistorial.filter((c) => {
-        const [anio, , dia] = filtroFecha.split('-');
-        return c.fechaDia === String(Number(dia)) && c.fechaAnio === anio;
+        const [anio, mes, dia] = filtroFecha.split('-');
+        return c.fechaDia === String(Number(dia)) && c.fechaMesNum === mes && c.fechaAnio === anio;
       })
     : citasHistorial;
 
@@ -90,7 +90,7 @@ export default function Historial() {
                   {[...historialFiltrado].reverse().map((c) => (
                     <tr key={c.id}>
                       <td>{c.fechaDia} {c.fechaMes} {c.fechaAnio}</td>
-                      <td>{c.hora}</td>
+                      <td>{c.hora12h || c.hora}</td>
                       <td>{c.servicio?.name}</td>
                       <td>{c.barbero?.name}</td>
                       <td>{c.servicio?.dur}</td>
