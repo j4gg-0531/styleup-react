@@ -7,6 +7,8 @@ import { barberiaService } from '../../services/barberiaService.js';
 import { barberosService } from '../../services/barberosService.js';
 import { horariosService } from '../../services/horariosService.js';
 import { useToast } from '../../context/useToast.js';
+import { formato12h } from '../../services/citasService.js';
+import { notificacionesService } from '../../services/notificacionesService.js';
 
 const getDiasSemana = (offset = 0) => {
   const hoy = new Date();
@@ -43,7 +45,7 @@ export default function Horarios() {
       if (!user?.nombre) return;
       const todos = await barberosService.getTodos();
       const found = todos.find(
-        (b) => b.nombre?.toLowerCase() === user?.nombre?.toLowerCase()
+        (b) => `${b.nombre} ${b.apellido}`.trim().toLowerCase() === user?.nombre?.toLowerCase()
       );
       if (found) {
         const todas = await barberiaService.getTodas();
@@ -155,19 +157,41 @@ export default function Horarios() {
     setDiasSel([]);
   };
 
-  const handleAceptarAdmin = (id) => {
+  const handleAceptarAdmin = async (id) => {
     const result = horariosService.aceptarPropuestaAdmin(id);
     if (result) {
       setPropuestasAdmin(horariosService.getPropuestasAdminByBarbero(user.nombre));
       toast.success('Propuesta aceptada. Tu horario ha sido actualizado.');
+      try {
+        await notificacionesService.crear({
+          tipo: 'propuesta_admin_aceptada',
+          paraRol: 'barberia',
+          paraNombre: result.barberiaNombreDueno,
+          deRol: 'barbero',
+          deNombre: user.nombre,
+          mensaje: `${user.nombre} acept\u00f3 tu propuesta de horario`,
+          metadata: { propuestaId: result.id },
+        });
+      } catch (e) { console.error(e); }
     }
   };
 
-  const handleRechazarAdmin = (id) => {
+  const handleRechazarAdmin = async (id) => {
     const result = horariosService.rechazarPropuestaAdmin(id);
     if (result) {
       setPropuestasAdmin(horariosService.getPropuestasAdminByBarbero(user.nombre));
       toast.info('Propuesta rechazada.');
+      try {
+        await notificacionesService.crear({
+          tipo: 'propuesta_admin_rechazada',
+          paraRol: 'barberia',
+          paraNombre: result.barberiaNombreDueno,
+          deRol: 'barbero',
+          deNombre: user.nombre,
+          mensaje: `${user.nombre} rechaz\u00f3 tu propuesta de horario`,
+          metadata: { propuestaId: result.id },
+        });
+      } catch (e) { console.error(e); }
     }
   };
 
@@ -262,7 +286,7 @@ export default function Horarios() {
           </div>
           <div className={`hor-tab ${tab === 'nuevo' ? 'active' : ''}`} onClick={() => setTab('nuevo')}
             title={soloLectura ? 'Envía una propuesta de horario a tu barbería' : 'Agregar nuevo bloque'}>
-            {soloLectura ? '+ Proponer horario' : '+ Agregar horario'}
+            {soloLectura ? 'Postular' : '+ Agregar horario'}
           </div>
         </div>
 
@@ -359,7 +383,7 @@ export default function Horarios() {
                         <div className="h-month">{h.mes}</div>
                       </div>
                       <div className="horario-info">
-                        <div className="horario-rango">{h.rango}</div>
+                        <div className="horario-rango">{h.rango.split(/[—–]/).map(t => formato12h(t.trim())).join(' — ')}</div>
                         <div className="horario-meta">
                           Estado: <span style={{ color: colorBorde[h.estado] }}>{badgeTxt[h.estado]}</span>
                         </div>
@@ -428,7 +452,7 @@ export default function Horarios() {
                                     p.estadoPropuesta === 'aceptada' ? '#2ecc71' : '#e74c3c',
                       }} />
                       <div style={{ flex: 1, fontSize: '0.85rem' }}>
-                        <span style={{ fontWeight: 600 }}>{p.rango}</span>
+                        <span style={{ fontWeight: 600 }}>{p.rango.split(/[—–]/).map(t => formato12h(t.trim())).join(' — ')}</span>
                         <span style={{ color: 'var(--muted)', marginLeft: 8 }}>
                           ({p.dias.length} día{p.dias.length > 1 ? 's' : ''})
                         </span>
@@ -451,10 +475,10 @@ export default function Horarios() {
         {tab === 'nuevo' && (
           <div className="nuevo-card">
             <h3 style={{ fontFamily: "'Playfair Display',serif", fontSize: '1.1rem', marginBottom: 4 }}>
-              Nuevo bloque — semana del {etiquetaSemana}
+              {soloLectura ? `Postular horario — semana del ${etiquetaSemana}` : `Nuevo bloque — semana del ${etiquetaSemana}`}
             </h3>
             <p className="text-muted mb-3" style={{ fontSize: '0.85rem' }}>
-              Selecciona los días, el rango horario y el estado.
+              {soloLectura ? 'Selecciona los días y el rango horario para enviarle una propuesta a tu barbería.' : 'Selecciona los días, el rango horario y el estado.'}
             </p>
 
             <div className="form-label">Días de la semana</div>
@@ -486,7 +510,7 @@ export default function Horarios() {
                 <label className="form-label">Hora de inicio</label>
                 <select className="form-control" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)}>
                   {['07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'].map((h) => (
-                    <option key={h}>{h}</option>
+                    <option key={h} value={h}>{formato12h(h)}</option>
                   ))}
                 </select>
               </div>
@@ -494,30 +518,32 @@ export default function Horarios() {
                 <label className="form-label">Hora de fin</label>
                 <select className="form-control" value={horaFin} onChange={(e) => setHoraFin(e.target.value)}>
                   {['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'].map((h) => (
-                    <option key={h}>{h}</option>
+                    <option key={h} value={h}>{formato12h(h)}</option>
                   ))}
                 </select>
               </div>
             </div>
 
-            <div className="form-label">Estado</div>
-            <div className="estado-options">
-              {[
-                { val: 'disponible', dot: 'dot-disponible', label: 'Disponible' },
-                { val: 'descanso',   dot: 'dot-descanso',   label: 'Descanso' },
-              ].map((o) => (
-                <div
-                  key={o.val}
-                  className={`estado-opt ${estadoSel === o.val ? 'selected' : ''}`}
-                  onClick={() => setEstadoSel(o.val)}
-                >
-                  <span className={`dot ${o.dot}`} /> {o.label}
-                </div>
-              ))}
-            </div>
+            {!soloLectura && (<>
+              <div className="form-label">Estado</div>
+              <div className="estado-options">
+                {[
+                  { val: 'disponible', dot: 'dot-disponible', label: 'Disponible' },
+                  { val: 'descanso',   dot: 'dot-descanso',   label: 'Descanso' },
+                ].map((o) => (
+                  <div
+                    key={o.val}
+                    className={`estado-opt ${estadoSel === o.val ? 'selected' : ''}`}
+                    onClick={() => setEstadoSel(o.val)}
+                  >
+                    <span className={`dot ${o.dot}`} /> {o.label}
+                  </div>
+                ))}
+              </div>
+            </>)}
 
             <button className="btn btn-primary" onClick={handleGuardar}>
-              <Save size={16} /> {soloLectura ? 'Enviar propuesta' : 'Guardar horario'}
+              <Save size={16} /> {soloLectura ? 'Enviar horario' : 'Guardar horario'}
             </button>
           </div>
         )}
