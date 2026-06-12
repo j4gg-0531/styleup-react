@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Home, Scissors, ClipboardList, Clock, BarChart3, Building2, BookOpen, Smartphone } from 'lucide-react';
+import { Bell, CheckCheck, Home, Scissors, ClipboardList, Clock, BarChart3, Building2, BookOpen, Smartphone, XCircle, CheckCircle, Mail, ThumbsUp, Frown, UserX, AlertTriangle, LogOut, Calendar, Send, ThumbsDown, FileText } from 'lucide-react';
 import Sidebar from '../components/layout/Sidebar';
 import { useAuth } from '../context/useAuth.js';
 import { useNotificaciones } from '../context/useNotificaciones.js';
@@ -8,6 +8,7 @@ import { useNotificaciones } from '../context/useNotificaciones.js';
 const TIPO_ICON = {
   cita_cancelada: 'cancelada',
   cita_confirmada: 'confirmada',
+  cita_completada: 'completada',
   aplicacion_nueva: 'nueva',
   aplicacion_aceptada: 'aceptada',
   aplicacion_rechazada: 'rechazada',
@@ -24,26 +25,29 @@ const TIPO_ICON = {
   propuesta_admin_rechazada: 'propuesta_admin_rechazada',
 };
 
-const iconoPorTipo = (tipo) => {
-  const map = {
-    cita_cancelada: '❌',
-    cita_confirmada: '✅',
-    aplicacion_nueva: '📩',
-    aplicacion_aceptada: '🎉',
-    aplicacion_rechazada: '😞',
-    despedido: '🚫',
-    horario_modificado: '🕐',
-    servicios_modificados: '✂️',
-    queja_cliente: '⚠️',
-    renuncia_barbero: '👋',
-    propuesta_horario: '📋',
-    propuesta_aceptada: '✅',
-    propuesta_rechazada: '❌',
-    propuesta_admin: '📩',
-    propuesta_admin_aceptada: '👍',
-    propuesta_admin_rechazada: '👎',
-  };
-  return map[tipo] || '🔔';
+const ICON_MAP = {
+  cita_cancelada: XCircle,
+  cita_confirmada: CheckCircle,
+  cita_completada: CheckCircle,
+  aplicacion_nueva: Mail,
+  aplicacion_aceptada: ThumbsUp,
+  aplicacion_rechazada: Frown,
+  despedido: UserX,
+  horario_modificado: Clock,
+  servicios_modificados: Scissors,
+  queja_cliente: AlertTriangle,
+  renuncia_barbero: LogOut,
+  propuesta_horario: Calendar,
+  propuesta_aceptada: CheckCircle,
+  propuesta_rechazada: XCircle,
+  propuesta_admin: Send,
+  propuesta_admin_aceptada: ThumbsUp,
+  propuesta_admin_rechazada: ThumbsDown,
+};
+
+const IconoNotificacion = ({ tipo, size = 18 }) => {
+  const Icon = ICON_MAP[tipo] || Bell;
+  return <Icon size={size} />;
 };
 
 const navItemsCliente = [
@@ -58,6 +62,7 @@ const navItemsBarbero = [
   { icon: <Home size={18} />, label: 'Dashboard', href: '/barbero' },
   { icon: <Clock size={18} />, label: 'Mis horarios', href: '/barbero/horarios' },
   { icon: <Scissors size={18} />, label: 'Mis servicios', href: '/barbero/precios' },
+  { icon: <FileText size={18} />, label: 'Mi Hoja de Vida', href: '/barbero/hoja-de-vida' },
   { icon: <ClipboardList size={18} />, label: 'Ofertas', href: '/barbero/ofertas' },
   { icon: <BookOpen size={18} />, label: 'Historial', href: '/barbero/historial' },
   { icon: <BarChart3 size={18} />, label: 'Reportes', href: '/barbero/reportes' },
@@ -93,10 +98,39 @@ export default function Notificaciones() {
 
   const config = navMap[user?.rol] || navMap.cliente;
 
+  const RUTAS_POR_ROL = {
+    barberia: {
+      aplicacion_nueva:          '/barberia/ofertas',
+      propuesta_horario:         '/barberia/horarios',
+      propuesta_admin_aceptada:  '/barberia/horarios',
+      propuesta_admin_rechazada: '/barberia/horarios',
+      renuncia_barbero:          '/barberia/barberos',
+      queja_cliente:             '/barberia/barberos',
+      cita_cancelada:            '/barberia/horarios',
+    },
+    barbero: {
+      aplicacion_aceptada:       '/barbero/ofertas',
+      aplicacion_rechazada:      '/barbero/ofertas',
+      propuesta_aceptada:        '/barbero/horarios',
+      propuesta_rechazada:       '/barbero/horarios',
+      propuesta_admin:           '/barbero/horarios',
+      cita_confirmada:           '/barbero/horarios',
+      cita_cancelada:            '/barbero/horarios',
+      queja_cliente:             '/barbero/perfil',
+      despedido:                 '/barbero',
+    },
+    cliente: {
+      cita_completada:           '/cliente/historial',
+      cita_cancelada:            '/cliente/historial',
+    },
+  };
+
   const handleClick = (n) => {
     if (!n.leida) {
       marcarLeida(n.id);
     }
+    const ruta = RUTAS_POR_ROL[user?.rol]?.[n.tipo];
+    if (ruta) navigate(ruta);
   };
 
   return (
@@ -149,7 +183,7 @@ export default function Notificaciones() {
                 }}
               >
                 <div style={{ fontSize: '1.2rem', lineHeight: 1 }}>
-                  {iconoPorTipo(n.tipo)}
+                  <IconoNotificacion tipo={n.tipo} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{
