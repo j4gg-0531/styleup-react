@@ -16,17 +16,14 @@ export function HorariosProvider({ children }) {
   }, []);
 
   const agregarHorario = async (datos, cedula) => {
-    try {
-      await horariosService.agregarHorario(datos, cedula);
-      await cargarHorarios(cedula);
-    } catch { /* silent */ }
+    await horariosService.agregarHorario(datos, cedula);
+    await cargarHorarios(cedula);
   };
 
-  const eliminarHorario = async (cedula, dia) => {
-    try {
-      await horariosService.eliminarHorario(cedula, dia);
-      setHorarios((prev) => prev.filter((h) => h.dia !== dia));
-    } catch { /* silent */ }
+  const eliminarHorario = async (cedula, fecha) => {
+    await horariosService.eliminarHorario(cedula, fecha);
+    const dia = String(parseInt(fecha.split('T')[0].split('-')[2] || '0', 10));
+    setHorarios((prev) => prev.filter((h) => h.dia !== dia));
   };
 
   return (

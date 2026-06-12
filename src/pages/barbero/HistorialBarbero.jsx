@@ -99,7 +99,7 @@ export default function HistorialBarbero() {
                   {[...historialFiltrado].reverse().map((c) => (
                     <tr key={c.id}>
                       <td>{c.fechaDia} {c.fechaMes} {c.fechaAnio}</td>
-                      <td>{c.hora}</td>
+                      <td>{c.hora12h || c.hora}</td>
                       <td>{c.clienteNombre}</td>
                       <td>{c.servicio?.name}</td>
                       <td>

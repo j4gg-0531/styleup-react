@@ -5,21 +5,18 @@ import { Home, Clock, Scissors, ClipboardList, BookOpen, BarChart3, Calendar, Ch
 import Sidebar from '../../components/layout/Sidebar';
 import { useAuth } from '../../context/useAuth.js';
 import { useCitas } from '../../context/useCitas.js';
-import { citasService } from '../../services/citasService.js';
 import { preciosService } from '../../services/preciosService.js';
 
 export default function DashboardBarbero() {
   const { user } = useAuth();
-  const { citas, cargarCitas } = useCitas();
+  const { citas, cargarCitasBarbero, completarCita } = useCitas();
 
   useEffect(() => {
-    if (user?.nombre) cargarCitas(user.nombre);
-  }, [user, cargarCitas]);
+    if (user?.cedula) cargarCitasBarbero();
+  }, [user, cargarCitasBarbero]);
 
   const hoy = new Date().getDate().toString();
-  const citasHoy = citas.filter(
-    (c) => c.barbero?.name === user?.nombre && c.fechaDia === hoy
-  );
+  const citasHoy = citas.filter((c) => c.fechaDia === hoy);
 
   const citasPendientesHoy  = citasHoy.filter((c) => c.estado === 'pendiente').length;
   const citasCompletadasHoy = citasHoy.filter((c) => c.estado === 'completada').length;
@@ -35,8 +32,8 @@ export default function DashboardBarbero() {
     new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(n);
 
   const handleCompletarCita = async (citaId) => {
-    await citasService.completarCita(citaId);
-    cargarCitas(user.nombre);
+    await completarCita(citaId);
+    cargarCitasBarbero();
   };
 
   const badgePorEstado = {
@@ -103,7 +100,7 @@ export default function DashboardBarbero() {
           ) : (
             citasHoy.map((c) => (
               <div key={c.id} className="cita-row">
-                <div className="cita-hora">{c.hora}</div>
+                <div className="cita-hora">{c.hora12h || c.hora}</div>
                 <div className={`cita-bar ${c.estado === 'completada' ? 'bar-completada' : 'bar-pendiente'}`} />
                 <div className="cita-detail">
                   <div className="cita-client">{c.clienteNombre}</div>

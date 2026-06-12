@@ -9,7 +9,7 @@ import { serviciosService } from '../../services/serviciosService.js';
 
 export default function Reportes() {
   const { user } = useAuth();
-  const { citas, cargarCitas } = useCitas();
+  const { citas, cargarCitasBarbero } = useCitas();
 
   const mesesNombres = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
                         'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -17,8 +17,8 @@ export default function Reportes() {
   const [anioFiltro, setAnioFiltro] = useState(new Date().getFullYear());
 
   useEffect(() => {
-    if (user?.nombre) cargarCitas(user.nombre);
-  }, [user, cargarCitas]);
+    if (user?.cedula) cargarCitasBarbero();
+  }, [user, cargarCitasBarbero]);
 
   const formatPrecio = (n) =>
     new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(n);
@@ -28,8 +28,7 @@ export default function Reportes() {
                        'Jul':7,'Ago':8,'Sep':9,'Oct':10,'Nov':11,'Dic':12 };
     const mesCita  = mesesMap[c.fechaMes] || 0;
     const anioCita = Number(c.fechaAnio);
-    return c.barbero?.name === user?.nombre &&
-           mesCita === mesFiltro &&
+    return mesCita === mesFiltro &&
            anioCita === anioFiltro;
   });
 

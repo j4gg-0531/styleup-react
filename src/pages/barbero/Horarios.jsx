@@ -106,8 +106,12 @@ export default function Horarios() {
 
   const handleEliminar = async (h) => {
     if (soloLectura || !user?.cedula) return;
-    await eliminarHorario(user.cedula, h.dia);
-    toast.info('Horario eliminado.');
+    try {
+      await eliminarHorario(user.cedula, h.fecha);
+      toast.info('Horario eliminado.');
+    } catch {
+      toast.error('Error al eliminar el horario.');
+    }
   };
 
   const handleGuardar = async () => {
@@ -126,21 +130,26 @@ export default function Horarios() {
         dias: diasSel,
         horaInicio,
         horaFin,
+        barberiaId: barberia?.id,
       }, user.cedula);
       toast.success('Propuesta enviada a la barbería. Espera su aprobación.');
       const props = await horariosService.getPropuestasByBarbero(user.cedula);
       setPropuestas(props);
     } else {
       if (!user?.cedula) return;
-      for (const diaNum of diasSel) {
-        await agregarHorario({
-          dia: diaNum,
-          horaInicio,
-          horaFin,
-          estado: estadoSel,
-        }, user.cedula);
+      try {
+        for (const diaNum of diasSel) {
+          await agregarHorario({
+            dia: diaNum,
+            horaInicio,
+            horaFin,
+            estado: estadoSel,
+          }, user.cedula);
+        }
+        toast.success('Horario guardado correctamente.');
+      } catch (e) {
+        toast.error('Error al guardar el horario: ' + (e.message || ''));
       }
-      toast.success('Horario guardado correctamente.');
     }
     setTab('ver');
     setDiasSel([]);
@@ -262,6 +271,8 @@ export default function Horarios() {
             <div style={{
               display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)',
               gap: 8, marginBottom: 20,
+              opacity: soloLectura ? 0.5 : 1,
+              pointerEvents: soloLectura ? 'none' : 'auto',
             }}>
               {DIAS_SEMANA.map((d) => {
                 const tieneHorario = horariosDeEstaSemana.some((h) => h.dia === d.num);
@@ -338,7 +349,10 @@ export default function Horarios() {
                     <div
                       key={h.id}
                       className="horario-card"
-                      style={{ borderLeft: `3px solid ${colorBorde[h.estado]}` }}
+                      style={{
+                        borderLeft: `3px solid ${colorBorde[h.estado]}`,
+                        opacity: soloLectura ? 0.55 : 1,
+                      }}
                     >
                       <div className="horario-fecha">
                         <div className="h-day">{h.dia}</div>
