@@ -46,7 +46,7 @@ export const minutosAHora = (minutos) => {
  */
 export const hayConflicto = (nuevoInicio, nuevoFin, citasExistentes) => {
   return citasExistentes.some((cita) => {
-    if (cita.estado === 'cancelada' || cita.estado === 'completada') return false;
+    if (cita.estado === 'cancelada') return false;
 
     const citaInicio = horaAMinutos(cita.horaInicio || cita.hora || '00:00');
     const citaFin    = horaAMinutos(cita.horaFin    || cita.hora || '00:00');

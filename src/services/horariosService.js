@@ -1,16 +1,23 @@
 import { api } from './api.js';
 
+function extraerHora(str) {
+  if (!str) return ''
+  const parte = str.includes('T') ? str.split('T')[1] : str
+  return parte.split(':').slice(0, 2).join(':')
+}
+
 function mapearHorarioApi(h) {
   const fecha = h.fecha ? new Date(h.fecha) : null;
   return {
     id: `api-${h.id_horario || h.id}`,
     barberoNombre: `${h.barberos?.nombre || ''} ${h.barberos?.apellido || ''}`.trim(),
     barberoCedula: h.cedula_barbero,
-    dia: fecha ? String(fecha.getDate()) : h.dia,
-    mes: fecha ? fecha.toLocaleDateString('es-CO', { weekday: 'short' }) : '',
-    horaInicio: h.hora_inicio?.split(':').slice(0, 2).join(':'),
-    horaFin: h.hora_fin?.split(':').slice(0, 2).join(':'),
-    rango: `${h.hora_inicio?.split(':').slice(0, 2).join(':')} — ${h.hora_fin?.split(':').slice(0, 2).join(':')}`,
+    fecha: h.fecha,
+    dia: h.fecha ? String(parseInt(h.fecha.split('T')[0].split('-')[2] || '0', 10)) : h.dia,
+    mes: fecha ? fecha.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '') : '',
+    horaInicio: extraerHora(h.hora_inicio),
+    horaFin: extraerHora(h.hora_fin),
+    rango: `${extraerHora(h.hora_inicio)} — ${extraerHora(h.hora_fin)}`,
     estado: h.estados?.estado?.toLowerCase() || 'disponible',
   };
 }
@@ -51,13 +58,13 @@ export const horariosService = {
       fecha,
       hora_inicio: datos.horaInicio,
       hora_fin: datos.horaFin,
+      id_estado: datos.estado === 'descanso' ? 2 : 1,
     });
     return res?.horario;
   },
 
-  async eliminarHorario(cedula, dia) {
-    const fecha = fechaDesdeDia(dia);
-    await api.delete(`/horarios/${cedula}/${fecha}`);
+  async eliminarHorario(cedula, fecha) {
+    await api.delete(`/horarios/${cedula}/${fecha.split('T')[0]}`);
   },
 
   // ── Propuestas (barbero → barbería) ──
@@ -94,6 +101,7 @@ export const horariosService = {
         fecha: fechaDesdeDia(dia),
         hora_inicio: prop.hora_inicio,
         hora_fin: prop.hora_fin,
+        id_estado: 1,
       }).catch(() => {});
     }
     return mapearPropuestaApi(prop);
@@ -169,8 +177,8 @@ export const horariosService = {
       const data = await api.get(`/horarios/${cedula}`);
       const agrupado = {};
       (data || []).forEach((h) => {
-        const dia = new Date(h.fecha).getDate();
-        agrupado[dia] = `${h.hora_inicio?.split(':').slice(0, 2).join(':')}–${h.hora_fin?.split(':').slice(0, 2).join(':')}`;
+        const dia = parseInt(h.fecha?.split('T')[0]?.split('-')[2] || '0', 10);
+        agrupado[dia] = `${extraerHora(h.hora_inicio)}–${extraerHora(h.hora_fin)}`;
       });
       return agrupado;
     } catch {

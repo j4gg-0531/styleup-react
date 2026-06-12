@@ -9,21 +9,22 @@ export const CitasContext = createContext(null);
 export function CitasProvider({ children }) {
   const [citas, setCitas] = useState([]);
 
-  // Carga las citas de un cliente desde el servicio
-  // useCallback evita que la función se recree en cada render
   const cargarCitas = useCallback(async (clienteNombre) => {
     const data = await citasService.getCitasByCliente(clienteNombre);
     setCitas(data);
   }, []);
 
-  // Agrega una nueva cita y actualiza el estado local
+  const cargarCitasBarbero = useCallback(async () => {
+    const data = await citasService.getCitasByBarbero();
+    setCitas(data);
+  }, []);
+
   const agregarCita = async (datosCita) => {
     const nueva = await citasService.agregarCita(datosCita);
     setCitas((prev) => [...prev, nueva]);
     return nueva;
   };
 
-  // Cancela una cita y actualiza el estado local
   const cancelarCita = async (citaId) => {
     await citasService.cancelarCita(citaId);
     setCitas((prev) =>
@@ -33,8 +34,17 @@ export function CitasProvider({ children }) {
     );
   };
 
+  const completarCita = async (citaId) => {
+    await citasService.completarCita(citaId);
+    setCitas((prev) =>
+      prev.map((c) =>
+        c.id === citaId ? { ...c, estado: 'completada' } : c
+      )
+    );
+  };
+
   return (
-    <CitasContext.Provider value={{ citas, cargarCitas, agregarCita, cancelarCita }}>
+    <CitasContext.Provider value={{ citas, cargarCitas, cargarCitasBarbero, agregarCita, cancelarCita, completarCita }}>
       {children}
     </CitasContext.Provider>
   );

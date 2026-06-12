@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { serviciosService } from './serviciosService.js';
 
 const STORAGE_KEY = 'styleup_citas';
 
@@ -15,6 +16,21 @@ function getUser() {
   try { return JSON.parse(sessionStorage.getItem('su_user') || '{}'); } catch { return {}; }
 }
 
+function extraerHora(val) {
+  if (!val) return undefined;
+  return val.includes('T') ? val.slice(11, 16) : val.split(':').slice(0, 2).join(':');
+}
+
+function formato12h(hora24) {
+  if (!hora24) return undefined;
+  const [h, m] = hora24.split(':');
+  const num = parseInt(h, 10);
+  if (isNaN(num)) return hora24;
+  const ampm = num >= 12 ? 'PM' : 'AM';
+  const h12 = num % 12 || 12;
+  return `${h12}:${m} ${ampm}`;
+}
+
 function mapearCitaApi(c) {
   return {
     id: c.id_cita,
@@ -23,24 +39,26 @@ function mapearCitaApi(c) {
     clienteNombre: `${c.clientes?.nombre || ''} ${c.clientes?.apellido || ''}`.trim(),
     barbero: c.barberos ? { name: `${c.barberos.nombre} ${c.barberos.apellido}`.trim() } : undefined,
     servicio: c.especialidades ? {
-      id: c.id_especialidad,
+      id: serviciosService.getCodeById(c.id_especialidad) || c.id_especialidad,
       name: c.especialidades.especialidad,
       dur: c.especialidades.tiempo_estimado,
     } : undefined,
     fecha: c.fecha?.split('T')[0],
-    hora: c.hora?.split(':').slice(0, 2).join(':'),
-    horaInicio: c.hora?.split(':').slice(0, 2).join(':'),
-    horaFin: c.hora_fin?.split(':').slice(0, 2).join(':'),
-    fechaDia: c.fecha ? new Date(c.fecha).getDate().toString() : undefined,
-    fechaMes: c.fecha ? new Date(c.fecha).toLocaleDateString('es-CO', { month: 'short' }) : undefined,
-    fechaAnio: c.fecha ? new Date(c.fecha).getFullYear().toString() : undefined,
+    hora: extraerHora(c.hora),
+    hora12h: formato12h(extraerHora(c.hora)),
+    horaInicio: extraerHora(c.hora),
+    horaFin: extraerHora(c.hora_fin),
+    fechaDia: c.fecha ? String(parseInt(c.fecha.split('T')[0].split('-')[2] || '0', 10)) : undefined,
+    fechaMes: c.fecha ? new Date(c.fecha).toLocaleDateString('es-CO', { month: 'short' }).replace('.', '').replace(/^./, ch => ch.toUpperCase()) : undefined,
+    fechaMesNum: c.fecha ? c.fecha.split('T')[0].split('-')[1] : undefined,
+    fechaAnio: c.fecha ? c.fecha.split('T')[0].split('-')[0] : undefined,
     estado: c.estado?.toLowerCase(),
     fechaCreacion: c.fecha_creacion,
   };
 }
 
 export const citasService = {
-  async getCitasByCliente(clienteNombre) {
+  async getCitasByCliente(_clienteNombre) {
     const user = getUser();
     if (user.cedula && user.token) {
       try {
@@ -48,22 +66,22 @@ export const citasService = {
         if (data) {
           const mapped = data.map(mapearCitaApi);
           guardar(mapped);
-          return mapped.filter((c) => c.clienteNombre === clienteNombre);
+          return mapped;
         }
       } catch {}
     }
-    return leer().filter((c) => c.clienteNombre === clienteNombre);
+    return leer();
   },
 
   async agregarCita(datosCita) {
     const user = getUser();
     const body = {
       cedula_cliente: user.cedula,
-      cedula_barbero: datosCita.barberoCedula || datosCita.cedulaBarbero,
+      cedula_barbero: datosCita.barberoCedula || datosCita.cedulaBarbero || datosCita.barbero?.id,
       fecha: datosCita.fecha || new Date().toISOString().split('T')[0],
       hora: datosCita.horaInicio || datosCita.hora,
-      hora_fin: datosCita.horaFin || datosCita.horaFin,
-      id_especialidad: datosCita.servicio?.id,
+      hora_fin: datosCita.horaFin,
+      id_especialidad: serviciosService.getIdByCode(datosCita.servicio?.id),
     };
     const response = await api.post('/citas', body);
     const citaApi = response?.cita || response;
@@ -93,28 +111,28 @@ export const citasService = {
     return actualizadas;
   },
 
-  async getCitasByBarbero(barberoNombre) {
+  async getCitasByBarbero(_barberoNombre, cedula) {
     const user = getUser();
-    if (user.cedula && user.token) {
+    const cedulaBarbero = cedula || user.cedula;
+    if (cedulaBarbero && user.token) {
       try {
-        const data = await api.get(`/citas/barbero/${user.cedula}`);
+        const data = await api.get(`/citas/barbero/${cedulaBarbero}`);
         if (data) {
           const mapped = data.map(mapearCitaApi);
           guardar(mapped);
-          return mapped.filter((c) => c.barbero?.name === barberoNombre);
+          return mapped;
         }
       } catch {}
     }
-    return leer().filter((c) => c.barbero?.name === barberoNombre);
+    return leer();
   },
 
-  async getCitasBarberoEnDia(barberoNombre, diaNum) {
-    const citas = await citasService.getCitasByBarbero(barberoNombre);
+  async getCitasBarberoEnDia(barberoNombre, diaNum, cedulaBarbero) {
+    const citas = await citasService.getCitasByBarbero(barberoNombre, cedulaBarbero);
     return citas.filter(
       (c) =>
         c.fechaDia === diaNum &&
-        c.estado !== 'cancelada' &&
-        c.estado !== 'completada'
+        c.estado !== 'cancelada'
     );
   },
 
