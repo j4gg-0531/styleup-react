@@ -52,20 +52,6 @@ export const preciosService = {
     const todos = leer(PRECIOS_KEY);
     todos[cedula] = preciosValidados;
     guardar(PRECIOS_KEY, todos);
-    const config = leer(CONFIG_KEY);
-    await api.put(`/precios/${cedula}/config`, {
-      servicios: Object.fromEntries(
-        Object.entries({ ...preciosValidados, ...(config[cedula] || {}) }).map(([sId]) => {
-          const id = serviciosService.getIdByCode(sId);
-          if (!id) return [sId, {}];
-          const cfg = (config[cedula] || {})[sId] || {};
-          return [
-            id,
-            { precio: preciosValidados[sId] || serviciosService.getPrecioMinimo(sId), duracion: cfg.duracion || serviciosService.getDuracion(sId), activo: cfg.activo !== false },
-          ];
-        })
-      ),
-    });
     return preciosValidados;
   },
 
@@ -77,9 +63,9 @@ export const preciosService = {
     return p[servicioId] || serviciosService.getPrecioMinimo(servicioId) || 0;
   },
 
-  async getConfigServicios(barberoNombre) {
+  async getConfigServicios(barberoNombre, cedula) {
     const user = getUser();
-    const cedula = user.cedula || barberoNombre;
+    cedula = cedula || user.cedula || barberoNombre;
     if (cedula && user.token) {
       try {
         const data = await api.get(`/precios/${cedula}`);
@@ -120,14 +106,14 @@ export const preciosService = {
     config[cedula] = configServicios;
     guardar(CONFIG_KEY, config);
     const precios = leer(PRECIOS_KEY);
-    await api.put(`/precios/${cedula}/config`, {
-      servicios: Object.fromEntries(
-        Object.entries(configServicios).map(([sId, s]) => [
-          serviciosService.getIdByCode(sId),
-          { precio: Number((precios[cedula] || {})[sId] || serviciosService.getPrecioMinimo(sId)), duracion: Number(s.duracion), activo: s.activo },
-        ])
-      ),
-    });
+    const payload = Object.fromEntries(
+      Object.entries(configServicios).map(([sId, s]) => [
+        serviciosService.getIdByCode(sId),
+        { precio: Number((precios[cedula] || {})[sId] || serviciosService.getPrecioMinimo(sId)), duracion: Number(s.duracion), activo: s.activo },
+      ])
+    );
+    console.log('🔵 Enviando PUT config:', JSON.stringify(payload));
+    await api.put(`/precios/${cedula}/config`, { servicios: payload });
     return configServicios;
   },
 

@@ -66,13 +66,35 @@ export default function Servicios() {
     fetchRelaciones();
   }, [user?.nombre]);
 
-  // ── Estado inicial ────────────────────────────────────────────────────
-  const [servicios, setServicios] = useState(
-    Object.entries(serviciosService.getAll()).reduce((acc, [id, svc]) => {
-      acc[id] = { precio: serviciosService.getPrecioMinimo(id), duracion: svc.duracion, activo: true };
-      return acc;
-    }, {})
-  );
+  // ── Estado inicial (desde cache si existe) ────────────────────────────
+  const initServicios = () => {
+    try {
+      const rawConfig = sessionStorage.getItem('styleup_servicios_config');
+      const rawPrecios = sessionStorage.getItem('styleup_precios');
+      const rawUser = sessionStorage.getItem('su_user');
+      if (!rawConfig || !rawPrecios || !rawUser) throw null;
+      const config = JSON.parse(rawConfig);
+      const precios = JSON.parse(rawPrecios);
+      const user = JSON.parse(rawUser);
+      const cedula = user.cedula || user.nombre || '';
+      const cfg = config[cedula] || {};
+      const prc = precios[cedula] || {};
+      return Object.entries(serviciosService.getAll()).reduce((acc, [id, svc]) => {
+        acc[id] = {
+          precio: prc[id] || serviciosService.getPrecioMinimo(id),
+          duracion: cfg[id]?.duracion ?? svc.duracion,
+          activo: cfg[id]?.activo !== false,
+        };
+        return acc;
+      }, {});
+    } catch {
+      return Object.entries(serviciosService.getAll()).reduce((acc, [id, svc]) => {
+        acc[id] = { precio: serviciosService.getPrecioMinimo(id), duracion: svc.duracion, activo: true };
+        return acc;
+      }, {});
+    }
+  };
+  const [servicios, setServicios] = useState(initServicios);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -80,16 +102,17 @@ export default function Servicios() {
         preciosService.getPreciosByBarbero(user?.nombre || ''),
         preciosService.getConfigServicios(user?.nombre || ''),
       ]);
-      setServicios(
-        Object.entries(serviciosService.getAll()).reduce((acc, [id, svc]) => {
-          acc[id] = {
-            precio: preciosGuardados[id] || serviciosService.getPrecioMinimo(id),
-            duracion: configGuardada[id]?.duracion ?? svc.duracion,
-            activo: configGuardada[id]?.activo !== false,
-          };
-          return acc;
-        }, {})
-      );
+      console.log('🔄 useEffect recarga - configGuardada:', JSON.stringify(configGuardada));
+      const nuevos = Object.entries(serviciosService.getAll()).reduce((acc, [id, svc]) => {
+        acc[id] = {
+          precio: preciosGuardados[id] || serviciosService.getPrecioMinimo(id),
+          duracion: configGuardada[id]?.duracion ?? svc.duracion,
+          activo: configGuardada[id]?.activo !== false,
+        };
+        return acc;
+      }, {});
+      console.log('🔄 nuevos servicios:', JSON.stringify(nuevos));
+      setServicios(nuevos);
     };
     if (user?.nombre) fetchData();
   }, [user?.nombre]);
@@ -133,24 +156,30 @@ export default function Servicios() {
       return;
     }
 
-    // Guardar precios (solo activos)
-    const preciosActivos = {};
-    Object.entries(servicios).forEach(([id, s]) => {
-      if (s.activo) preciosActivos[id] = s.precio;
-    });
-    await preciosService.guardarPreciosBarbero(user.nombre, preciosActivos);
+    try {
+      // Guardar precios locales (instantáneo, sin API)
+      const preciosActivos = {};
+      Object.entries(servicios).forEach(([id, s]) => {
+        if (s.activo) preciosActivos[id] = s.precio;
+      });
+      preciosService.guardarPreciosBarbero(user.nombre, preciosActivos);
 
-    // Guardar config (duración + activo)
-    const config = {};
-    Object.entries(servicios).forEach(([id, s]) => {
-      config[id] = { duracion: Number(s.duracion), activo: s.activo };
-    });
-    await preciosService.guardarConfigServicios(user.nombre, config);
+      // Guardar config local + disparar API en background
+      const config = {};
+      Object.entries(servicios).forEach(([id, s]) => {
+        config[id] = { duracion: Number(s.duracion), activo: s.activo };
+      });
+      preciosService.guardarConfigServicios(user.nombre, config).catch(() => {});
 
-    setGuardadoError('');
-    setEditando(null);
-    setGuardadoOk(true);
-    setTimeout(() => setGuardadoOk(false), 3000);
+      // Feedback instantáneo (no esperamos API)
+      setGuardadoError('');
+      setEditando(null);
+      setGuardadoOk(true);
+      setTimeout(() => setGuardadoOk(false), 3000);
+    } catch (e) {
+      setGuardadoError('Error al guardar: ' + (e.message || 'intenta de nuevo'));
+      setTimeout(() => setGuardadoError(''), 4000);
+    }
   };
 
   // ── Stats del resumen ─────────────────────────────────────────────────

@@ -83,11 +83,22 @@ export default function ServiciosBarberia() {
       return;
     }
 
-    await barberiaServiciosService.guardarServicios(barberiaId, servicios);
-    setGuardadoError('');
-    setEditando(null);
-    setGuardadoOk(true);
-    setTimeout(() => setGuardadoOk(false), 3000);
+    try {
+      // Guarda en cache local + dispara API en background
+      barberiaServiciosService.guardarServicios(barberiaId, servicios).catch(() => {});
+
+      // Recargar desde sessionStorage (instantáneo)
+      const data = barberiaServiciosService.getServicios(barberiaId);
+      setServicios(data);
+
+      setGuardadoError('');
+      setEditando(null);
+      setGuardadoOk(true);
+      setTimeout(() => setGuardadoOk(false), 3000);
+    } catch (e) {
+      setGuardadoError('Error al guardar: ' + (e.message || 'intenta de nuevo'));
+      setTimeout(() => setGuardadoError(''), 4000);
+    }
   };
 
   const activos = Object.values(servicios).filter((s) => s.activo);
