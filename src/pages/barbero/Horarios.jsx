@@ -158,22 +158,26 @@ export default function Horarios() {
   };
 
   const handleAceptarAdmin = async (id) => {
-    const result = await horariosService.aceptarPropuestaAdmin(id, user.cedula);
-    if (result) {
-      setPropuestasAdmin(horariosService.getPropuestasAdminByBarbero(user.nombre));
-      await cargarHorarios(user.cedula);
-      toast.success('Propuesta aceptada. Tu horario ha sido actualizado.');
-      try {
-        await notificacionesService.crear({
-          tipo: 'propuesta_admin_aceptada',
-          paraRol: 'barberia',
-          paraNombre: result.barberiaNombreDueno,
-          deRol: 'barbero',
-          deNombre: user.nombre,
-          mensaje: `${user.nombre} acept\u00f3 tu propuesta de horario`,
-          metadata: { propuestaId: result.id },
-        });
-      } catch (e) { console.error(e); }
+    try {
+      const result = await horariosService.aceptarPropuestaAdmin(id, user.cedula);
+      if (result) {
+        setPropuestasAdmin(horariosService.getPropuestasAdminByBarbero(user.nombre));
+        await cargarHorarios(user.cedula);
+        toast.success('Propuesta aceptada. Tu horario ha sido actualizado.');
+        try {
+          await notificacionesService.crear({
+            tipo: 'propuesta_admin_aceptada',
+            paraRol: 'barberia',
+            paraNombre: result.barberiaNombreDueno,
+            deRol: 'barbero',
+            deNombre: user.nombre,
+            mensaje: `${user.nombre} acept\u00f3 tu propuesta de horario`,
+            metadata: { propuestaId: result.id },
+          });
+        } catch (e) { console.error(e); }
+      }
+    } catch (e) {
+      toast.error('Error al aceptar la propuesta: ' + (e.message || 'Intenta de nuevo'));
     }
   };
 

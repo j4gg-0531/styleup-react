@@ -148,15 +148,8 @@ export const horariosService = {
     if (idx === -1) return null;
     const propuesta = propuestas[idx];
     if (propuesta.estadoPropuesta !== 'pendiente') return null;
-    propuesta.estadoPropuesta = 'aceptada';
-    propuesta.fechaRespuesta = new Date().toISOString();
-    sessionStorage.setItem(key, JSON.stringify(propuestas));
-    const adminKey = 'styleup_barberia_horarios_admin';
-    const data = JSON.parse(sessionStorage.getItem(adminKey) || '{}');
-    data[propuesta.barberoNombre] = propuesta.horario;
-    sessionStorage.setItem(adminKey, JSON.stringify(data));
 
-    // Crear horario_barbero para cada día con turno definido
+    // Primero crear todos los horarios en BD; si falla, no se marca aceptado
     const horario = propuesta.horario || {};
     const NOMBRES_DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
     const hoy = new Date();
@@ -174,18 +167,23 @@ export const horariosService = {
       const dd = String(fecha.getDate()).padStart(2, '0');
       const mm = String(fecha.getMonth() + 1).padStart(2, '0');
       const fechaStr = `${fecha.getFullYear()}-${mm}-${dd}`;
-      try {
-        await api.post('/horarios', {
-          cedula_barbero: cedulaBarbero,
-          fecha: fechaStr,
-          hora_inicio: partes[0].trim(),
-          hora_fin: partes[1].trim(),
-          id_estado: 1,
-        });
-      } catch (e) {
-        console.error('[aceptarPropuestaAdmin] Error al crear horario:', e);
-      }
+      await api.post('/horarios', {
+        cedula_barbero: cedulaBarbero,
+        fecha: fechaStr,
+        hora_inicio: partes[0].trim(),
+        hora_fin: partes[1].trim(),
+        id_estado: 1,
+      });
     }
+
+    // Sólo si todas las peticiones fueron exitosas, marcar aceptado
+    propuesta.estadoPropuesta = 'aceptada';
+    propuesta.fechaRespuesta = new Date().toISOString();
+    sessionStorage.setItem(key, JSON.stringify(propuestas));
+    const adminKey = 'styleup_barberia_horarios_admin';
+    const data = JSON.parse(sessionStorage.getItem(adminKey) || '{}');
+    data[propuesta.barberoNombre] = propuesta.horario;
+    sessionStorage.setItem(adminKey, JSON.stringify(data));
     return propuesta;
   },
 
