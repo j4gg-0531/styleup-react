@@ -9,7 +9,7 @@ import { useCitas } from '../../context/useCitas.js';
 import { useHorarios } from '../../context/useHorarios.js';
 import { barberosService } from '../../services/barberosService.js';
 import AvatarDisplay from '../../components/AvatarDisplay.jsx';
-import { citasService } from '../../services/citasService.js';
+import { citasService, formato12h } from '../../services/citasService.js';
 import { serviciosService } from '../../services/serviciosService.js';
 import {
   generarSlots,
@@ -378,7 +378,7 @@ export default function Agendar() {
                           color: esSel ? 'var(--gold)'
                             : slot.ocupado ? 'var(--muted)' : 'var(--text)',
                         }}>
-                          {slot.horaInicio}
+                          {formato12h(slot.horaInicio)}
                         </div>
                         {/* Hora de fin — pequeña */}
                         <div style={{
@@ -386,7 +386,7 @@ export default function Agendar() {
                           color: esSel ? 'var(--gold-dim)' : 'var(--muted)',
                           marginTop: 2,
                         }}>
-                          hasta {slot.horaFin}
+                          hasta {formato12h(slot.horaFin)}
                         </div>
                         {/* Indicador de ocupado */}
                         {slot.ocupado && (
@@ -430,7 +430,7 @@ export default function Agendar() {
                 ['Servicio',  `${sel.servicio?.icon} ${sel.servicio?.name}`],
                 ['Barbero',    `${sel.barbero?.nombre} ${sel.barbero?.apellido}`],
                 ['Fecha',      `Hoy — ${HOY_LABEL}`],
-                ['Hora',       sel.slot ? `${sel.slot.horaInicio} → ${sel.slot.horaFin}` : '—'],
+                ['Hora',       sel.slot ? `${formato12h(sel.slot.horaInicio)} → ${formato12h(sel.slot.horaFin)}` : '—'],
                 ['Duración',   `${sel.servicio?.dur} min`],
                 ['Precio',     fmtPrecio(preciosService.getPrecioServicio(
                                  `${sel.barbero?.nombre} ${sel.barbero?.apellido}`,

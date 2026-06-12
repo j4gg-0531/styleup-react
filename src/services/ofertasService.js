@@ -124,10 +124,10 @@ export const ofertasService = {
       const data = await api.get(`/aplicaciones/oferta/${id}`);
       if (data) {
         guardar(APLICACIONES_KEY, data);
-        return data.filter((a) => String(a.oferta_id) === id).map(mapearAplicacion);
+        return data.filter((a) => a.oferta_id === parseInt(id)).map(mapearAplicacion);
       }
     } catch {}
-    return leer(APLICACIONES_KEY).filter((a) => String(a.oferta_id) === id).map(mapearAplicacion);
+    return leer(APLICACIONES_KEY).filter((a) => a.oferta_id === parseInt(id)).map(mapearAplicacion);
   },
 
   async cambiarEstadoAplicacion(aplicacionId, nuevoEstado) {

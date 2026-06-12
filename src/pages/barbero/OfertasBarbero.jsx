@@ -6,6 +6,8 @@ import Sidebar from '../../components/layout/Sidebar';
 import { useAuth } from '../../context/useAuth.js';
 import { ofertasService } from '../../services/ofertasService.js';
 import { cvService } from '../../services/cvService.js';
+import { formato12h } from '../../services/citasService.js';
+const f12hStrBarbero = (s) => s?.replace(/\d{2}:\d{2}/g, (m) => formato12h(m));
 import CVPreviewModal from '../../components/cv/CVPreviewModal.jsx';
 import {
   labelContratacion,
@@ -256,7 +258,7 @@ function ModalOferta({ oferta, cvData, onCerrar, onAplicar, yaAplic, estadoApp }
                   <Clock size={12} /> Horario
                 </div>
                 <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>
-                  {oferta.horario || '—'}
+                  {f12hStrBarbero(oferta.horario) || '—'}
                 </div>
               </div>
 
@@ -392,20 +394,20 @@ export default function OfertasBarbero() {
     const fetchData = async () => {
       const [ofertasData, appsData, cv] = await Promise.all([
         ofertasService.getOfertasActivas(),
-        user?.nombre ? ofertasService.getAplicacionesByBarbero(user.nombre) : Promise.resolve([]),
-        cvService.getCV(user?.nombre),
+        user?.cedula ? ofertasService.getAplicacionesByBarbero(user.cedula) : Promise.resolve([]),
+        cvService.getCV(user?.cedula),
       ]);
       setOfertas(ofertasData);
       setAplicaciones(appsData);
       setCvData(cv);
     };
     fetchData();
-  }, [user?.nombre]);
+  }, [user?.cedula]);
   const [ofertaModal, setOfertaModal] = useState(null);
   const [filtro, setFiltro]           = useState('');
 
   const handleAplicar = async (ofertaId, hdv, mensaje) => {
-    if (!user?.nombre) return;
+    if (!user?.cedula) return;
     const resultado = await ofertasService.aplicar(ofertaId, user.nombre, {
       ...hdv,
       nombreCompleto: user.nombre,

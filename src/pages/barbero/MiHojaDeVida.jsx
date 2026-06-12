@@ -80,11 +80,11 @@ export default function MiHojaDeVida() {
 
   useEffect(() => {
     const fetchData = async () => {
-      const data = await cvService.getCV(user?.nombre);
+      const data = await cvService.getCV(user?.cedula);
       setCv(data);
     };
     fetchData();
-  }, [user?.nombre]);
+  }, [user?.cedula]);
 
   const setField = (campo, valor) => {
     setCv((prev) => ({ ...prev, [campo]: valor }));
@@ -92,7 +92,7 @@ export default function MiHojaDeVida() {
   };
 
   const handleGuardar = async () => {
-    await cvService.guardarCV(user?.nombre, cv);
+    await cvService.guardarCV(user?.cedula, cv);
     setGuardado(true);
     setIsDirty(false);
     setTimeout(() => setGuardado(false), 2000);
@@ -139,7 +139,7 @@ export default function MiHojaDeVida() {
 
   // ── PDF ──
   const handlePDF = async () => {
-    await cvService.guardarCV(user?.nombre, cv);
+    await cvService.guardarCV(user?.cedula, cv);
     setIsDirty(false);
     setShowPdfModal(true);
   };

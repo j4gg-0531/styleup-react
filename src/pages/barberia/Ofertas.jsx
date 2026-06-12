@@ -12,6 +12,8 @@ import {
   labelContratacion,
   labelExperiencia,
 } from '../../services/ofertasConfig.js';
+import { formato12h } from '../../services/citasService.js';
+const f12hStr = (s) => s?.replace(/\d{2}:\d{2}/g, (m) => formato12h(m));
 
 // ── Valores iniciales del formulario ─────────────────────────
 const FORM_VACIO = {
@@ -83,7 +85,7 @@ function SelectorTags({ opciones, seleccionados, onChange, max = 5 }) {
 // ── Componente: card de oferta publicada ──────────────────────
 function CardOferta({ oferta, aplicaciones, onCerrar }) {
   const [expandida, setExpandida] = useState(false);
-  const appsDeEstaOferta = aplicaciones.filter((a) => a.ofertaId === oferta.id);
+  const appsDeEstaOferta = aplicaciones.filter((a) => a.ofertaId === parseInt(oferta.id.replace(/^OF/, '')));
 
   return (
     <div
@@ -126,7 +128,7 @@ function CardOferta({ oferta, aplicaciones, onCerrar }) {
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--muted)' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><BriefcaseBusiness size={14} /> {labelContratacion(oferta.tipoContratacion)}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Wallet size={14} /> {oferta.condicionEconomica}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={14} /> {oferta.horario}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={14} /> {f12hStr(oferta.horario)}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Users size={14} /> {oferta.vacantes} vacante{oferta.vacantes !== 1 ? 's' : ''}</span>
             {oferta.fechaLimite && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Calendar size={14} /> Límite: {oferta.fechaLimite}</span>}
           </div>
@@ -815,7 +817,7 @@ export default function Ofertas() {
                               })}
                             >
                               {['06:00','07:00','08:00','09:00','10:00','11:00','12:00','13:00'].map((h) => (
-                                <option key={h}>{h}</option>
+                                <option key={h} value={h}>{formato12h(h)}</option>
                               ))}
                             </select>
                             <span style={{ color: 'var(--muted)', fontSize: '0.8rem', flexShrink: 0, display: 'inline-flex' }}><ArrowRight size={12} /></span>
@@ -829,7 +831,7 @@ export default function Ofertas() {
                               })}
                             >
                               {['12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00'].map((h) => (
-                                <option key={h}>{h}</option>
+                                <option key={h} value={h}>{formato12h(h)}</option>
                               ))}
                             </select>
                           </div>
@@ -969,7 +971,7 @@ export default function Ofertas() {
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
                     <span className="badge badge-gold" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><BriefcaseBusiness size={14} /> {labelContratacion(form.tipoContratacion)}</span>
                     <span className="badge badge-gold" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Wallet size={14} /> {form.condicionEconomica}</span>
-                    <span className="badge badge-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={14} /> {form.horario}</span>
+                    <span className="badge badge-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={14} /> {f12hStr(form.horario)}</span>
                     <span className="badge badge-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Users size={14} /> {form.vacantes} vacante{form.vacantes !== 1 ? 's' : ''}</span>
                     <span className="badge badge-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Target size={14} /> {labelExperiencia(form.experienciaRequerida)}</span>
                     {form.herramientasPropias && <span className="badge badge-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Wrench size={14} /> Herramientas requeridas</span>}

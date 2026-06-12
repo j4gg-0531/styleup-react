@@ -96,7 +96,7 @@ export default function DashboardCliente() {
               <div className="cita-info">
                 <div className="cita-service">{c.servicio?.icon} {c.servicio?.name}</div>
                 <div className="cita-meta">
-                  <Clock size={14} /> {c.hora12h || c.hora} · <Scissors size={14} /> {c.barbero?.name} · {c.servicio?.dur}
+                  <Clock size={14} /> {c.hora12h} · <Scissors size={14} /> {c.barbero?.name} · {c.servicio?.dur}
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -130,7 +130,7 @@ export default function DashboardCliente() {
                     {citasHistorial.slice(-3).reverse().map((c) => (
                       <tr key={c.id}>
                         <td>{c.fechaDia} {c.fechaMes} {c.fechaAnio}</td>
-                        <td>{c.hora12h || c.hora}</td>
+                        <td>{c.hora12h}</td>
                         <td>{c.servicio?.name}</td>
                         <td>{c.barbero?.name}</td>
                         <td>{c.servicio?.dur}</td>
