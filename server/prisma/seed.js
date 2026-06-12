@@ -124,9 +124,9 @@ async function main() {
   const turnos = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00']
   const finTurnos = ['13:00', '13:00', '13:00', '18:00', '18:00', '18:00']
 
-  // Delete existing horarios for our barberos to avoid conflicts on re-run
+  // Delete all existing horarios to avoid conflicts on re-run
+  await prisma.horario_barbero.deleteMany({})
   const todasCedulas = barberos.map(b => b.cedula_barbero)
-  await prisma.horario_barbero.deleteMany({ where: { cedula_barbero: { in: todasCedulas } } })
 
   for (const b of barberos) {
     // Each barbero works 3-5 days this week, different patterns
@@ -187,6 +187,7 @@ async function main() {
   console.log('  ✓ Precios')
 
   // ── CITAS DE EJEMPLO ──
+  await prisma.historial_citas.deleteMany({ where: { cedula_cliente: { in: ['10000001', '10000002', '10000003', '10000004'] } } })
   await prisma.citas.deleteMany({ where: { cedula_barbero: { in: todasCedulas } } })
   const citas = [
     // Pedro (20000001) — pendiente hoy a las 10am, Corte a tijera (1)

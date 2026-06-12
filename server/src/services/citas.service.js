@@ -1,7 +1,20 @@
 const prisma = require('../lib/prisma')
 
+function timeToString(d) {
+  if (!d) return null
+  const h = String(d.getHours()).padStart(2, '0')
+  const m = String(d.getMinutes()).padStart(2, '0')
+  const s = String(d.getSeconds()).padStart(2, '0')
+  return `${h}:${m}:${s}`
+}
+
+function mapearCita(c) {
+  if (!c) return c
+  return { ...c, hora: timeToString(c.hora), hora_fin: timeToString(c.hora_fin) }
+}
+
 const obtenerTodas = async () => {
-  return await prisma.citas.findMany({
+  const citas = await prisma.citas.findMany({
     include: {
       clientes: {
         select: { nombre: true, apellido: true, telefono: true }
@@ -14,10 +27,11 @@ const obtenerTodas = async () => {
       }
     }
   })
+  return citas.map(mapearCita)
 }
 
 const obtenerPorCliente = async (cedula_cliente) => {
-  return await prisma.citas.findMany({
+  const citas = await prisma.citas.findMany({
     where: { cedula_cliente },
     include: {
       barberos: {
@@ -28,47 +42,72 @@ const obtenerPorCliente = async (cedula_cliente) => {
       }
     }
   })
+  return citas.map(mapearCita)
 }
 
 const obtenerPorBarbero = async (cedula_barbero) => {
-  return await prisma.citas.findMany({
+  const citas = await prisma.citas.findMany({
     where: { cedula_barbero },
     include: {
       clientes: {
         select: { nombre: true, apellido: true, telefono: true }
+      },
+      barberos: {
+        select: { nombre: true, apellido: true }
       },
       especialidades: {
         select: { especialidad: true, tiempo_estimado: true }
       }
     }
   })
+  return citas.map(mapearCita)
 }
 
 const crear = async (data) => {
-  return await prisma.citas.create({
-    data: {
-      cedula_cliente: data.cedula_cliente,
+  const id_cita = 'CIT-' + Date.now().toString(36).toUpperCase().slice(-6) + '-' + Math.random().toString(36).slice(2, 4).toUpperCase()
+  const idEsp = parseInt(data.id_especialidad, 10)
+  const horaParts = (data.hora || '').split(':')
+  const horaDate = new Date(Date.UTC(1970, 0, 1, +horaParts[0] || 0, +horaParts[1] || 0))
+  const fechaDate = new Date(data.fecha)
+
+  const existente = await prisma.citas.findFirst({
+    where: {
       cedula_barbero: data.cedula_barbero,
-      fecha: new Date(data.fecha),
-      hora: data.hora,
-      hora_fin: data.hora_fin || null,
-      id_especialidad: data.id_especialidad
+      fecha: fechaDate,
+      hora: horaDate,
+      estado: { notIn: ['Cancelada'] }
     }
   })
+  if (existente) throw new Error('Ya existe una cita agendada en ese horario')
+
+  const cita = await prisma.citas.create({
+    data: {
+      id_cita,
+      cedula_cliente: data.cedula_cliente,
+      cedula_barbero: data.cedula_barbero,
+      fecha: fechaDate,
+      hora: horaDate,
+      hora_fin: data.hora_fin ? new Date(Date.UTC(1970, 0, 1, ...(data.hora_fin.split(':').map(Number)))) : null,
+      id_especialidad: isNaN(idEsp) ? 1 : idEsp,
+    }
+  })
+  return mapearCita(cita)
 }
 
 const actualizarEstado = async (id_cita, estado) => {
-  return await prisma.citas.update({
+  const cita = await prisma.citas.update({
     where: { id_cita },
     data: { estado }
   })
+  return mapearCita(cita)
 }
 
 const cancelar = async (id_cita) => {
-  return await prisma.citas.update({
+  const cita = await prisma.citas.update({
     where: { id_cita },
     data: { estado: 'Cancelada' }
   })
+  return mapearCita(cita)
 }
 
 const obtenerPorBarberia = async (barberiaId, mes, anio) => {
@@ -82,7 +121,7 @@ const obtenerPorBarberia = async (barberiaId, mes, anio) => {
     const fin = new Date(anio, mes, 0, 23, 59, 59)
     where.fecha = { gte: inicio, lte: fin }
   }
-  return await prisma.citas.findMany({
+  const citas = await prisma.citas.findMany({
     where,
     include: {
       clientes: { select: { nombre: true, apellido: true, telefono: true } },
@@ -91,6 +130,7 @@ const obtenerPorBarberia = async (barberiaId, mes, anio) => {
     },
     orderBy: { fecha: 'desc' },
   })
+  return citas.map(mapearCita)
 }
 
 module.exports = { obtenerTodas, obtenerPorCliente, obtenerPorBarbero, crear, actualizarEstado, cancelar, obtenerPorBarberia }
