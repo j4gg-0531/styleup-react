@@ -6,6 +6,7 @@ import { useToast } from '../../context/useToast.js';
 import { horariosService } from '../../services/horariosService.js';
 import { barberiaService } from '../../services/barberiaService.js';
 import { barberosService } from '../../services/barberosService.js';
+import { formato12h } from '../../services/citasService.js';
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
@@ -127,7 +128,7 @@ export default function HorariosBarberia() {
                 >
                   <div style={{ flex: 1, fontSize: '0.85rem' }}>
                     <strong>{p.barberoNombre}</strong> propone{' '}
-                    <span style={{ fontWeight: 600 }}>{p.rango}</span>
+                    <span style={{ fontWeight: 600 }}>{p.rango.split(/[—–]/).map(t => formato12h(t.trim())).join(' — ')}</span>
                     <span style={{ color: 'var(--muted)', marginLeft: 8 }}>
                       ({p.dias.length} día{p.dias.length > 1 ? 's' : ''})
                     </span>
@@ -172,7 +173,7 @@ export default function HorariosBarberia() {
                               color: texto === '—' ? 'var(--muted)' : 'var(--gold)',
                               fontSize: '0.8rem'
                             }}>
-                              {texto}
+                              {texto === '—' ? texto : texto.split(/[–—]/).map(t => formato12h(t.trim())).join(' — ')}
                             </span>
                           </td>
                         );

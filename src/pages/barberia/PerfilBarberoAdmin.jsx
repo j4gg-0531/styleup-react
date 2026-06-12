@@ -1,11 +1,11 @@
 // src/pages/barberia/PerfilBarberoAdmin.jsx
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Scissors, MapPin, Phone, MessageCircle, XOctagon, Clock, Save, Pencil, Lightbulb, ClipboardList, AlertTriangle, CheckCircle } from 'lucide-react';
 import { useAuth } from '../../context/useAuth.js';
 import { barberosService } from '../../services/barberosService.js';
 import { barberiaService } from '../../services/barberiaService.js';
-import { citasService } from '../../services/citasService.js';
+import { citasService, formato12h } from '../../services/citasService.js';
 import { preciosService } from '../../services/preciosService.js';
 import { notificacionesService } from '../../services/notificacionesService.js';
 import { horariosService } from '../../services/horariosService.js';
@@ -19,6 +19,26 @@ const formatPrecio = (n) =>
   new Intl.NumberFormat('es-CO', {
     style: 'currency', currency: 'COP', minimumFractionDigits: 0,
   }).format(n);
+
+const NOMBRES_DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+function horariosASemanal(lista) {
+  const hoy = new Date();
+  const diaSem = hoy.getDay();
+  const lunes = new Date(hoy);
+  lunes.setDate(hoy.getDate() - (diaSem === 0 ? 6 : diaSem - 1));
+  const res = {};
+  for (let i = 0; i < 7; i++) {
+    const fecha = new Date(lunes);
+    fecha.setDate(lunes.getDate() + i);
+    const fechaStr = fecha.toISOString().split('T')[0];
+    const match = lista.find((h) => h.fecha?.split('T')[0] === fechaStr);
+    if (match) {
+      res[NOMBRES_DIAS[i]] = match.rango || `${match.horaInicio}–${match.horaFin}`;
+    }
+  }
+  return res;
+}
 
 export default function PerfilBarberoAdmin() {
   const { id } = useParams();
@@ -35,6 +55,9 @@ export default function PerfilBarberoAdmin() {
   const [editandoHorario, setEditandoHorario] = useState(false);
   const [horarioEdit, setHorarioEdit] = useState({});
   const [msgAdmin, setMsgAdmin] = useState(null);
+  const [horarioSemanal, setHorarioSemanal] = useState({});
+
+  const [todasLasCitas, setTodasLasCitas] = useState([]);
 
   useEffect(() => {
     const load = async () => {
@@ -55,16 +78,31 @@ export default function PerfilBarberoAdmin() {
         const h = await horariosService.getHorarioAdmin(b.id);
         setHorarioEdit(h);
       } catch { setHorarioEdit({}); }
+      try {
+        const raw = await horariosService.getHorariosByCedula(b.id);
+        setHorarioSemanal(horariosASemanal(raw));
+      } catch { setHorarioSemanal({}); }
       setLoading(false);
     };
     load();
   }, [id, user, navigate]);
 
+  const barberiaNombre = barberia?.nombre || 'BarberShop Style';
+  const nombreCompleto = barbero ? `${barbero.nombre} ${barbero.apellido}` : '';
+
+  const cargarCitas = useCallback(() => {
+    if (!barbero) return;
+    citasService.getCitasByBarbero(nombreCompleto).then(setTodasLasCitas).catch(() => setTodasLasCitas([]));
+  }, [nombreCompleto, barbero]);
+
+  useEffect(() => { cargarCitas(); }, [cargarCitas]);
+  useEffect(() => {
+    window.addEventListener('focus', cargarCitas);
+    return () => window.removeEventListener('focus', cargarCitas);
+  }, [cargarCitas]);
+
   if (loading) return null;
   if (!barbero) return null;
-
-  const barberiaNombre = barberia?.nombre || 'BarberShop Style';
-  const nombreCompleto = `${barbero.nombre} ${barbero.apellido}`;
 
   const OPCIONES_TURNOS = [
     '—', 'Descanso',
@@ -73,18 +111,6 @@ export default function PerfilBarberoAdmin() {
     '10:00–16:00', '10:00–18:00', '10:00–19:00',
     '12:00–20:00', '13:00–20:00', '14:00–20:00',
   ];
-
-  const [todasLasCitas, setTodasLasCitas] = useState([]);
-  useEffect(() => {
-    if (!barbero) return;
-    citasService.getCitasByBarbero(nombreCompleto).then(setTodasLasCitas).catch(() => setTodasLasCitas([]));
-  }, [nombreCompleto, barbero]);
-
-  useEffect(() => {
-    if (!barbero) navigate('/barberia/barberos');
-  }, [barbero, navigate]);
-
-  if (!barbero) return null;
 
   // ── Estadísticas ─────────────────────────────────────────────
   const mesesMap = {
@@ -302,13 +328,23 @@ export default function PerfilBarberoAdmin() {
                   }}>
                     Cancelar
                   </button>
-                  <button className="btn btn-success btn-sm" onClick={() => {
+                  <button className="btn btn-success btn-sm" onClick={async () => {
                     horariosService.crearPropuestaAdmin({
                       barberoNombre: nombreCompleto,
                       barberiaNombreDueno: user?.nombre || '',
                       barberiaNombre: barberiaNombre,
                       horario: horarioEdit,
                     });
+                    try {
+                      await notificacionesService.crear({
+                        tipo: 'propuesta_admin',
+                        paraRol: 'barbero',
+                        paraNombre: nombreCompleto,
+                        deRol: 'barberia',
+                        deNombre: user?.nombre || '',
+                        mensaje: `${barberiaNombre} te ha enviado una propuesta de horario`,
+                      });
+                    } catch (e) { console.error(e); }
                     setEditandoHorario(false);
                     setMsgAdmin({ tipo: 'success', texto: `Propuesta enviada a ${nombreCompleto}. Espera su aprobación.` });
                     setTimeout(() => setMsgAdmin(null), 4000);
@@ -341,7 +377,9 @@ export default function PerfilBarberoAdmin() {
             gap: 8,
           }}>
             {DIAS.map((dia) => {
-              const turno     = horarioEdit[dia] || '—';
+              const turnoReal  = horarioSemanal[dia];
+              const turnoEdit  = horarioEdit[dia] || '—';
+              const turno      = editandoHorario ? turnoEdit : (turnoReal || '—');
               const esDescanso = turno === 'Descanso' || turno === '—';
               return (
                 <div
@@ -369,11 +407,11 @@ export default function PerfilBarberoAdmin() {
                     <select
                       className="form-control"
                       style={{ fontSize: '0.65rem', padding: '4px 2px', textAlign: 'center', width: '100%' }}
-                      value={turno}
+                      value={turnoEdit}
                       onChange={(e) => setHorarioEdit((prev) => ({ ...prev, [dia]: e.target.value }))}
                     >
                       {OPCIONES_TURNOS.map((opt) => (
-                        <option key={opt} value={opt}>{opt === '—' ? 'Libre' : opt}</option>
+                        <option key={opt} value={opt}>{opt === '—' ? 'Libre' : opt === 'Descanso' ? 'Descanso' : opt.split('–').map(t => formato12h(t.trim())).join(' – ')}</option>
                       ))}
                     </select>
                   ) : (
@@ -383,7 +421,7 @@ export default function PerfilBarberoAdmin() {
                         color: esDescanso ? 'var(--muted)' : 'var(--gold)',
                         lineHeight: 1.5,
                       }}>
-                        {turno === '—' ? 'Libre' : turno}
+                        {turno === '—' ? 'Libre' : turno === 'Descanso' ? 'Descanso' : turno.split('–').map(t => formato12h(t.trim())).join(' – ')}
                       </div>
                       <div style={{
                         width: 6, height: 6, borderRadius: '50%',
