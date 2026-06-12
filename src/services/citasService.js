@@ -145,3 +145,5 @@ export const citasService = {
     return data ? data.map(mapearCitaApi) : [];
   },
 };
+
+export { formato12h };

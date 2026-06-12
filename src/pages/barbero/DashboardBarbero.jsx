@@ -100,7 +100,7 @@ export default function DashboardBarbero() {
           ) : (
             citasHoy.map((c) => (
               <div key={c.id} className="cita-row">
-                <div className="cita-hora">{c.hora12h || c.hora}</div>
+                <div className="cita-hora">{c.hora12h}</div>
                 <div className={`cita-bar ${c.estado === 'completada' ? 'bar-completada' : 'bar-pendiente'}`} />
                 <div className="cita-detail">
                   <div className="cita-client">{c.clienteNombre}</div>

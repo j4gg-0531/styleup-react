@@ -6,7 +6,7 @@ import { useCitas } from '../../context/useCitas.js';
 import { useHorarios } from '../../context/useHorarios.js';
 import { useChatFlotante } from '../../context/useChatFlotante.js';
 import { barberosService } from '../../services/barberosService.js';
-import { citasService } from '../../services/citasService.js';
+import { citasService, formato12h } from '../../services/citasService.js';
 import { preciosService } from '../../services/preciosService.js';
 import { barberiaService } from '../../services/barberiaService.js';
 import { notificacionesService } from '../../services/notificacionesService.js';
@@ -464,7 +464,7 @@ export default function PerfilBarbero() {
                                 color: esSel ? 'var(--gold)'
                                   : slot.ocupado ? 'var(--muted)' : 'var(--text)',
                               }}>
-                                {slot.horaInicio}
+                                {formato12h(slot.horaInicio)}
                               </div>
                               {/* Hora de fin */}
                               <div style={{
@@ -472,7 +472,7 @@ export default function PerfilBarbero() {
                                 color: esSel ? 'var(--gold-dim)' : 'var(--muted)',
                                 marginTop: 2,
                               }}>
-                                hasta {slot.horaFin}
+                                hasta {formato12h(slot.horaFin)}
                               </div>
                               {slot.ocupado && (
                                 <div style={{ fontSize: '0.6rem', color: 'var(--muted)', marginTop: 2 }}>
@@ -507,7 +507,7 @@ export default function PerfilBarbero() {
                 ['Duración',  `${servicioSel.dur} min`],
                 ['Fecha',     `${diaSeleccionado} · ${diasSemana.find((d) => d.num === diaSeleccionado)?.name || ''}`],
                 // Rango completo inicio → fin
-                ['Hora',      `${slotSel.horaInicio} → ${slotSel.horaFin}`],
+                ['Hora',      `${formato12h(slotSel.horaInicio)} → ${formato12h(slotSel.horaFin)}`],
                 ['Precio',    formatPrecio(precios[servicioSel.id] || preciosService.getPrecioServicio(nombreCompleto, servicioSel.id))],
               ].map(([l, v]) => (
                 <div key={l} className="resumen-row">
