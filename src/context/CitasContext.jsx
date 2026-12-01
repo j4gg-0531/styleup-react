@@ -9,10 +9,16 @@ export const CitasContext = createContext(null);
 export function CitasProvider({ children }) {
   const [citas, setCitas] = useState([]);
 
-  // Carga las citas de un cliente desde el servicio
+  // Carga las citas del usuario (cliente o barbero) desde el servicio
   // useCallback evita que la función se recree en cada render
-  const cargarCitas = useCallback(async (clienteNombre) => {
-    const data = await citasService.getCitasByCliente(clienteNombre);
+  const cargarCitas = useCallback(async (nombre) => {
+    let rol = 'cliente';
+    try {
+      rol = JSON.parse(sessionStorage.getItem('su_user') || '{}').rol || 'cliente';
+    } catch {}
+    const data = rol === 'barbero'
+      ? await citasService.getCitasByBarbero(nombre)
+      : await citasService.getCitasByCliente(nombre);
     setCitas(data);
   }, []);
 

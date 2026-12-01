@@ -16,6 +16,18 @@ function getUser() {
 }
 
 function mapearCitaApi(c) {
+  const fechaIso = c.fecha ? c.fecha.split('T')[0] : undefined;
+  let fechaDia;
+  let fechaMes;
+  let fechaAnio;
+  if (fechaIso) {
+    const [anio, mes, dia] = fechaIso.split('-').map(Number);
+    const fechaLocal = new Date(anio, mes - 1, dia);
+    fechaDia = String(dia);
+    fechaMes = fechaLocal.toLocaleDateString('es-CO', { month: 'short' });
+    fechaAnio = String(anio);
+  }
+
   return {
     id: c.id_cita,
     cedulaCliente: c.cedula_cliente,
@@ -27,13 +39,13 @@ function mapearCitaApi(c) {
       name: c.especialidades.especialidad,
       dur: c.especialidades.tiempo_estimado,
     } : undefined,
-    fecha: c.fecha?.split('T')[0],
+    fecha: fechaIso,
     hora: c.hora?.split(':').slice(0, 2).join(':'),
     horaInicio: c.hora?.split(':').slice(0, 2).join(':'),
     horaFin: c.hora_fin?.split(':').slice(0, 2).join(':'),
-    fechaDia: c.fecha ? new Date(c.fecha).getDate().toString() : undefined,
-    fechaMes: c.fecha ? new Date(c.fecha).toLocaleDateString('es-CO', { month: 'short' }) : undefined,
-    fechaAnio: c.fecha ? new Date(c.fecha).getFullYear().toString() : undefined,
+    fechaDia,
+    fechaMes,
+    fechaAnio,
     estado: c.estado?.toLowerCase(),
     fechaCreacion: c.fecha_creacion,
   };
@@ -48,7 +60,7 @@ export const citasService = {
         if (data) {
           const mapped = data.map(mapearCitaApi);
           guardar(mapped);
-          return mapped.filter((c) => c.clienteNombre === clienteNombre);
+          return mapped;
         }
       } catch {}
     }
@@ -101,7 +113,7 @@ export const citasService = {
         if (data) {
           const mapped = data.map(mapearCitaApi);
           guardar(mapped);
-          return mapped.filter((c) => c.barbero?.name === barberoNombre);
+          return mapped;
         }
       } catch {}
     }

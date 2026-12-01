@@ -23,10 +23,7 @@ export default function Historial() {
   };
 
   const historialFiltrado = filtroFecha
-    ? citasHistorial.filter((c) => {
-        const [anio, , dia] = filtroFecha.split('-');
-        return c.fechaDia === String(Number(dia)) && c.fechaAnio === anio;
-      })
+    ? citasHistorial.filter((c) => c.fecha === filtroFecha)
     : citasHistorial;
 
   const navItems = [
