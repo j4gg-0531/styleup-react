@@ -62,7 +62,7 @@ function guardar(data) {
 export const barberiaService = {
   async getTodas() {
     try {
-      const data = await api.get('/barberias');
+      const data = await api.get('/barberias', { cacheMs: 10000 });
       if (data) {
         const mapped = data.map(mapearBarberia);
         guardar(data);

@@ -33,13 +33,15 @@ export default function PerfilBarbero() {
 
   useEffect(() => {
     const load = async () => {
-      const b = await barberosService.getById(id);
+      const [b, todas] = await Promise.all([
+        barberosService.getById(id),
+        barberiaService.getTodas(),
+      ]);
       if (!b) {
         navigate('/cliente/barberos');
         return;
       }
       setBarbero(b);
-      const todas = await barberiaService.getTodas();
       const barb = todas.find((bb) => bb.barberoIds?.includes(b.id)) ?? null;
       setBarberia(barb);
     };
@@ -55,7 +57,7 @@ export default function PerfilBarbero() {
 
   useEffect(() => {
     if (barbero) cargarHorarios(barbero.id);
-  }, [barbero]);
+  }, [barbero, cargarHorarios]);
 
   const [precios, setPrecios] = useState([]);
   useEffect(() => {
@@ -157,7 +159,7 @@ export default function PerfilBarbero() {
         hora:       slotSel.horaInicio,
       });
       setConfirmado(true);
-      setTimeout(() => navigate('/cliente'), 1000);
+      navigate('/cliente');
     } catch (e) {
       setSubmitting(false);
       setConfirmarError(e.message || 'Error al agendar la cita. Intenta de nuevo.');

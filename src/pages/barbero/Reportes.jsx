@@ -15,6 +15,16 @@ export default function Reportes() {
                         'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   const [mesFiltro, setMesFiltro]   = useState(new Date().getMonth() + 1);
   const [anioFiltro, setAnioFiltro] = useState(new Date().getFullYear());
+  const [precios, setPrecios] = useState({});
+
+  useEffect(() => {
+    if (!user?.cedula) return;
+    let activo = true;
+    preciosService.getPreciosByBarbero(user.nombre).then((data) => {
+      if (activo) setPrecios(data);
+    });
+    return () => { activo = false; };
+  }, [user?.cedula, user?.nombre]);
 
   useEffect(() => {
     if (user?.cedula) cargarCitasBarbero();
@@ -24,9 +34,7 @@ export default function Reportes() {
     new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(n);
 
   const citasReportes = citas.filter((c) => {
-    const mesesMap = { 'Ene':1,'Feb':2,'Mar':3,'Abr':4,'May':5,'Jun':6,
-                       'Jul':7,'Ago':8,'Sep':9,'Oct':10,'Nov':11,'Dic':12 };
-    const mesCita  = mesesMap[c.fechaMes] || 0;
+    const mesCita = Number(c.fechaMesNum);
     const anioCita = Number(c.fechaAnio);
     return mesCita === mesFiltro &&
            anioCita === anioFiltro;
@@ -35,7 +43,7 @@ export default function Reportes() {
   const gananciasReportes = citasReportes
     .filter((c) => c.estado === 'completada')
     .reduce((total, c) => {
-      const precio = preciosService.getPrecioServicio(user.nombre, c.servicio?.id);
+      const precio = precios[c.servicio?.id] ?? 0;
       return total + precio;
     }, 0);
 
@@ -118,7 +126,7 @@ export default function Reportes() {
               const cantidad = citasReportes.filter(
                 (c) => c.servicio?.id === id && c.estado === 'completada'
               ).length;
-              const ganancia = cantidad * preciosService.getPrecioServicio(user.nombre, id);
+              const ganancia = cantidad * (precios[id] ?? 0);
               const total = citasReportes.filter((c) => c.estado === 'completada').length;
               return (
                 <div key={id} style={{ marginBottom: 10 }}>

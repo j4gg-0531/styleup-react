@@ -36,7 +36,7 @@ function guardar(data) {
 export const serviciosService = {
   async init() {
     try {
-      const data = await api.get('/especialidades');
+      const data = await api.get('/especialidades', { cacheMs: 60000 });
       if (data && data.length) {
         const map = {};
         for (const e of data) {

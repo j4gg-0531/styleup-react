@@ -18,12 +18,12 @@ function getUser() {
 }
 
 export const preciosService = {
-  async getPreciosByBarbero(barberoNombre) {
+  async getPreciosByBarbero(barberoNombre, cedulaBarbero) {
     const user = getUser();
-    const cedula = user.cedula || barberoNombre;
-    if (cedula && user.token) {
+    const cedula = cedulaBarbero || user.cedula || barberoNombre;
+    if (cedula) {
       try {
-        const data = await api.get(`/precios/${cedula}`);
+        const data = await api.get(`/precios/${cedula}`, { cacheMs: 10000 });
         if (data && data.length) {
           const result = {};
           for (const p of data) {
@@ -35,7 +35,7 @@ export const preciosService = {
           guardar(PRECIOS_KEY, todosPrecios);
           return result;
         }
-      } catch {}
+      } catch { /* Usar los últimos precios guardados si falla la conexión. */ }
     }
     const todos = leer(PRECIOS_KEY);
     return todos[cedula] || todos[barberoNombre] || {};
@@ -68,7 +68,7 @@ export const preciosService = {
     cedula = cedula || user.cedula || barberoNombre;
     if (cedula && user.token) {
       try {
-        const data = await api.get(`/precios/${cedula}`);
+        const data = await api.get(`/precios/${cedula}`, { cacheMs: 10000 });
         if (data && data.length) {
           const configResult = {};
           for (const p of data) {
@@ -85,7 +85,7 @@ export const preciosService = {
           guardar(CONFIG_KEY, todasConfig);
           return configResult;
         }
-      } catch {}
+      } catch { /* Usar la última configuración guardada si falla la conexión. */ }
     }
     const config = leer(CONFIG_KEY);
     const result = config[cedula] || config[barberoNombre] || {};

@@ -1,10 +1,10 @@
 // src/components/chat/ChatFlotante.jsx
-import { useState, useEffect, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { MessageCircle, X } from 'lucide-react';
 import { useAuth } from '../../context/useAuth.js';
 import { useChatFlotante } from '../../context/useChatFlotante.js';
 import { chatService } from '../../services/chatService.js';
-import ChatWindow from './ChatWindow.jsx';
+const ChatWindow = lazy(() => import('./ChatWindow.jsx'));
 import { useLocation } from 'react-router-dom';
 
 export default function ChatFlotante() {
@@ -46,6 +46,7 @@ export default function ChatFlotante() {
   return (
     <>
       {abierto && (
+        <Suspense fallback={<div role="status">Abriendo chat…</div>}>
         <ChatWindow
           usuarioActual={user.nombre}
           rolActual={user.rol}
@@ -53,6 +54,7 @@ export default function ChatFlotante() {
           onConversacionAbierta={limpiarChat}
           onClose={() => { setAbierto(false); refrescarNoLeidos(); }}
         />
+        </Suspense>
       )}
 
       <button

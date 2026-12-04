@@ -40,8 +40,8 @@ const actualizar = async (cedula_barbero, id_especialidad, data) => {
 
 const guardarConfigServicios = async (cedula_barbero, config) => {
   const entries = Object.entries(config)
-  for (const [id_especialidad, cfg] of entries) {
-    await prisma.precios_barbero.upsert({
+  await Promise.all(entries.map(([id_especialidad, cfg]) =>
+    prisma.precios_barbero.upsert({
       where: {
         cedula_barbero_id_especialidad: {
           cedula_barbero,
@@ -62,19 +62,15 @@ const guardarConfigServicios = async (cedula_barbero, config) => {
         activo: cfg.activo !== undefined ? cfg.activo : true,
       },
     })
-  }
+  ))
   return await obtenerPorBarbero(cedula_barbero)
 }
 
 const obtenerPorBarberia = async (barberiaId) => {
-  const barberos = await prisma.barberia_barberos.findMany({
-    where: { id_barberia: parseInt(barberiaId) },
-    select: { cedula_barbero: true }
-  })
-  if (!barberos.length) return []
-  const cedulas = barberos.map(b => b.cedula_barbero)
   return await prisma.precios_barbero.findMany({
-    where: { cedula_barbero: { in: cedulas } },
+    where: {
+      barberos: { barberia_barberos: { some: { barberia_id: parseInt(barberiaId), activo: true } } }
+    },
     include: {
       especialidades: { select: { especialidad: true, tiempo_estimado: true } }
     }
@@ -83,7 +79,7 @@ const obtenerPorBarberia = async (barberiaId) => {
 
 const guardarConfigBarberia = async (barberiaId, config) => {
   const barberos = await prisma.barberia_barberos.findMany({
-    where: { id_barberia: parseInt(barberiaId) },
+    where: { barberia_id: parseInt(barberiaId), activo: true },
     select: { cedula_barbero: true }
   })
   if (!barberos.length) return []

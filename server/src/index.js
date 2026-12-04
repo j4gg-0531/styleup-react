@@ -1,18 +1,26 @@
-require('dotenv').config()
 const path = require('path')
+require('dotenv').config({ path: path.join(__dirname, '../.env'), quiet: true })
 const express = require('express')
 const cors = require('cors')
+const compression = require('compression')
+const prisma = require('./lib/prisma')
 const app = express()
 const PORT = process.env.PORT || 3000
 
 app.use(cors())
+app.use(compression())
 app.use(express.json({ limit: '10mb' }))
+app.disable('x-powered-by')
 
-app.use(express.static(path.join(__dirname, '../../dist')))
+app.use('/assets', express.static(path.join(__dirname, '../../dist/assets'), { maxAge: '1y', immutable: true }))
+app.use(express.static(path.join(__dirname, '../../dist'), { maxAge: 0 }))
 
-app.get('/', (req, res) => {
-  res.json({ message: 'Servidor StyleUp funcionando ✅' })
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  next()
 })
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
 
 const authRoutes = require('./routes/auth')
 app.use('/api/auth', authRoutes)
@@ -62,10 +70,16 @@ app.use('/api/propuestas', propuestasRoutes)
 const calificacionesRoutes = require('./routes/calificaciones')
 app.use('/api/calificaciones', calificacionesRoutes)
 
+app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }))
+
 app.get('/{*splat}', (req, res) => {
   res.sendFile(path.join(__dirname, '../../dist/index.html'))
 })
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Servidor corriendo en http://localhost:${PORT}`)
+})
+
+prisma.$connect().catch((error) => {
+  console.error('No se pudo iniciar la conexión a la base de datos:', error.code || error.name)
 })

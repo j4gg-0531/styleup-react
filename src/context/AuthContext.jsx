@@ -17,7 +17,7 @@ export function AuthProvider({ children }) {
     if (!stored) return;
     const parsed = JSON.parse(stored);
     if (!parsed?.token) return;
-    api.get('/especialidades').catch(() => {
+    api.get('/especialidades', { cacheMs: 60000 }).catch(() => {
       sessionStorage.removeItem('su_user');
       setUser(null);
     });

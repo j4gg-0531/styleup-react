@@ -8,8 +8,9 @@
     "start": "node src/index.js",
     "dev": "node src/index.js",
     "seed": "node prisma/seed.js",
+    "db:sync-barberias-sequence": "node prisma/sync-barberias-sequence.js",
     "prisma:generate": "npx prisma generate",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test tests/*.test.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
@@ -22,6 +23,7 @@
     "@prisma/adapter-neon": "^7.8.0",
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",

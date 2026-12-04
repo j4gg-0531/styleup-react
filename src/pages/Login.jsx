@@ -33,14 +33,11 @@ export default function Login() {
 
       login(data.nombre, rol, extras);
 
-      setMsg({ tipo: 'success', texto: '¡Bienvenido! Redirigiendo...' });
-      setTimeout(() => {
-        if (rol === 'barbero') navigate('/barbero');
-        else if (rol === 'barberia') navigate('/barberia');
-        else navigate('/cliente');
-      }, 700);
+      navigate(rol === 'barbero' ? '/barbero' : rol === 'barberia' ? '/barberia' : '/cliente');
     } catch (err) {
-      setMsg({ tipo: 'error', texto: 'Correo o contraseña incorrectos.' });
+      setMsg({ tipo: 'error', texto: err.status === 401
+        ? 'Correo o contraseña incorrectos.'
+        : err.message || 'No se pudo iniciar sesión. Intenta de nuevo.' });
     } finally {
       setCargando(false);
     }

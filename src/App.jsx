@@ -1,4 +1,5 @@
 // src/App.jsx
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { NotificacionesProvider } from './context/NotificacionesContext.jsx';
@@ -9,33 +10,33 @@ import { ToastProvider } from './context/ToastContext.jsx';
 import ToastContainer from './components/ui/ToastContainer.jsx';
 import { useAuth } from './context/useAuth.js';
 import Landing from './pages/Landing';
-import Login from './pages/Login';
-import Registro from './pages/Registro';
-import DashboardCliente from './pages/cliente/DashboardCliente';
-import Agendar from './pages/cliente/Agendar';
-import Barberos from './pages/cliente/Barberos';
-import PerfilBarbero from './pages/cliente/PerfilBarbero';
-import DashboardBarbero from './pages/barbero/DashboardBarbero';
-import Horarios from './pages/barbero/Horarios';
-import Historial from './pages/cliente/Historial';
-import Perfil from './pages/cliente/Perfil';
-import Telegram from './pages/cliente/Telegram';
-import HistorialBarbero from './pages/barbero/HistorialBarbero';
-import Servicios from './pages/barbero/Servicios';   // ← antes Precios
-import Reportes from './pages/barbero/Reportes';
-import PerfilBarberoPage from './pages/barbero/PerfilBarberoPage';
-import DashboardBarberia from './pages/barberia/DashboardBarberia';
-import BarberosBarberia from './pages/barberia/Barberos';
-import Ofertas from './pages/barberia/Ofertas';
-import HorariosBarberia from './pages/barberia/HorariosBarberia';
-import ReportesBarberia from './pages/barberia/ReportesBarberia';
-import PerfilBarberia from './pages/barberia/PerfilBarberia';
-import ServiciosBarberia from './pages/barberia/ServiciosBarberia';
-import OfertasBarbero from './pages/barbero/OfertasBarbero';
-import MiHojaDeVida from './pages/barbero/MiHojaDeVida';
-import ChatFlotante from './components/chat/ChatFlotante.jsx';
-import PerfilBarberoAdmin from './pages/barberia/PerfilBarberoAdmin';
-import Notificaciones from './pages/Notificaciones';
+const Login = lazy(() => import('./pages/Login'));
+const Registro = lazy(() => import('./pages/Registro'));
+const DashboardCliente = lazy(() => import('./pages/cliente/DashboardCliente'));
+const Agendar = lazy(() => import('./pages/cliente/Agendar'));
+const Barberos = lazy(() => import('./pages/cliente/Barberos'));
+const PerfilBarbero = lazy(() => import('./pages/cliente/PerfilBarbero'));
+const DashboardBarbero = lazy(() => import('./pages/barbero/DashboardBarbero'));
+const Horarios = lazy(() => import('./pages/barbero/Horarios'));
+const Historial = lazy(() => import('./pages/cliente/Historial'));
+const Perfil = lazy(() => import('./pages/cliente/Perfil'));
+const Telegram = lazy(() => import('./pages/cliente/Telegram'));
+const HistorialBarbero = lazy(() => import('./pages/barbero/HistorialBarbero'));
+const Servicios = lazy(() => import('./pages/barbero/Servicios'));
+const Reportes = lazy(() => import('./pages/barbero/Reportes'));
+const PerfilBarberoPage = lazy(() => import('./pages/barbero/PerfilBarberoPage'));
+const DashboardBarberia = lazy(() => import('./pages/barberia/DashboardBarberia'));
+const BarberosBarberia = lazy(() => import('./pages/barberia/Barberos'));
+const Ofertas = lazy(() => import('./pages/barberia/Ofertas'));
+const HorariosBarberia = lazy(() => import('./pages/barberia/HorariosBarberia'));
+const ReportesBarberia = lazy(() => import('./pages/barberia/ReportesBarberia'));
+const PerfilBarberia = lazy(() => import('./pages/barberia/PerfilBarberia'));
+const ServiciosBarberia = lazy(() => import('./pages/barberia/ServiciosBarberia'));
+const OfertasBarbero = lazy(() => import('./pages/barbero/OfertasBarbero'));
+const MiHojaDeVida = lazy(() => import('./pages/barbero/MiHojaDeVida'));
+const ChatFlotante = lazy(() => import('./components/chat/ChatFlotante.jsx'));
+const PerfilBarberoAdmin = lazy(() => import('./pages/barberia/PerfilBarberoAdmin'));
+const Notificaciones = lazy(() => import('./pages/Notificaciones'));
 
 function RutaProtegida({ children, rol }) {
   const { user } = useAuth();
@@ -53,6 +54,7 @@ export default function App() {
           <HorariosProvider>
             <ChatFlotanteProvider>
             <BrowserRouter>
+              <Suspense fallback={<div role="status" style={{ padding: 32 }}>Cargando…</div>}>
               <Routes>
                 <Route path="/"          element={<Landing />} />
                 <Route path="/login"     element={<Login />} />
@@ -142,7 +144,10 @@ export default function App() {
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              </Suspense>
+              <Suspense fallback={null}>
               <ChatFlotante />
+              </Suspense>
               <ToastContainer />
             </BrowserRouter>
             </ChatFlotanteProvider>

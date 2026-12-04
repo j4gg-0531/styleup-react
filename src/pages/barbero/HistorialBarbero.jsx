@@ -10,6 +10,16 @@ export default function HistorialBarbero() {
   const { user } = useAuth();
   const { citas, cargarCitas } = useCitas();
   const [filtroFecha, setFiltroFecha] = useState('');
+  const [precios, setPrecios] = useState({});
+
+  useEffect(() => {
+    if (!user?.cedula) return;
+    let activo = true;
+    preciosService.getPreciosByBarbero(user.nombre).then((data) => {
+      if (activo) setPrecios(data);
+    });
+    return () => { activo = false; };
+  }, [user?.cedula, user?.nombre]);
 
   useEffect(() => {
     if (user?.nombre) cargarCitas(user.nombre);
@@ -101,7 +111,7 @@ export default function HistorialBarbero() {
                       <td>{c.servicio?.name}</td>
                       <td>
                         {c.estado === 'completada'
-                          ? formatPrecio(preciosService.getPrecioServicio(user.nombre, c.servicio?.id))
+                          ? formatPrecio(precios[c.servicio?.id] ?? 0)
                           : '—'}
                       </td>
                       <td>{badgePorEstado[c.estado]}</td>

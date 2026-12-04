@@ -46,6 +46,7 @@ export default function Agendar() {
   });
   const [msgs, setMsgs]         = useState({});
   const [confirmado, setConfirmado] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [confirmarError, setConfirmarError] = useState(null);
   const navigate = useNavigate();
 
@@ -55,7 +56,6 @@ export default function Agendar() {
 
   // Cargamos horarios la primera vez (sin useEffect en paso 1, lo hacemos lazy)
   // PerfilBarbero ya usa el mismo patrón
-  const [horariosListos, setHorariosListos] = useState(false);
   const [todosBarberos, setTodosBarberos] = useState([]);
 
   // ── Todos los barberos ──────────────────────────────────────────────────
@@ -87,7 +87,9 @@ export default function Agendar() {
     const duracion      = sel.servicio.dur;
 
     // Citas que ya tiene el barbero HOY (para detectar conflictos)
-    citasService.getCitasBarberoEnDia(barberoNombre, HOY_NUM).then((citasHoy) => {
+    let activo = true;
+    citasService.getCitasBarberoEnDia(barberoNombre, HOY_NUM, sel.barbero.id).then((citasHoy) => {
+      if (!activo) return;
       setSlots(generarSlots({
         barberoNombre,
         diaNum:         HOY_NUM,
@@ -96,16 +98,14 @@ export default function Agendar() {
         citasExistentes: citasHoy,
       }));
     });
+    return () => { activo = false; };
   }, [sel.barbero, sel.servicio, horarios]);
 
   // ── Carga de horarios al pasar al paso 3 ───────────────────────────────
   const irAPaso3 = () => {
     if (!sel.barbero) { setMsgs({ 2: true }); return; }
     setMsgs({});
-    if (!horariosListos) {
-      cargarHorarios(sel.barbero.id);
-      setHorariosListos(true);
-    }
+    cargarHorarios(sel.barbero.id);
     setPaso(3);
   };
 
@@ -124,6 +124,8 @@ export default function Agendar() {
 
   // ── Confirmación ───────────────────────────────────────────────────────
   const confirmar = async () => {
+    if (confirmando || confirmado) return;
+    setConfirmando(true);
     try {
       setConfirmarError(null);
       await agregarCita({
@@ -138,9 +140,11 @@ export default function Agendar() {
         hora:       sel.slot.horaInicio,
       });
       setConfirmado(true);
-      setTimeout(() => navigate('/cliente'), 2200);
+      navigate('/cliente');
     } catch (e) {
       setConfirmarError(e.message || 'Error al agendar la cita. Intenta de nuevo.');
+    } finally {
+      setConfirmando(false);
     }
   };
 
@@ -464,9 +468,9 @@ export default function Agendar() {
               <button
                 className="btn btn-success btn-lg"
                 onClick={confirmar}
-                disabled={confirmado}
+                disabled={confirmado || confirmando}
               >
-                <Check size={16} /> Confirmar cita
+                <Check size={16} /> {confirmando ? 'Confirmando…' : 'Confirmar cita'}
               </button>
             </div>
           </div>

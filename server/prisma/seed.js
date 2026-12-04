@@ -1,5 +1,6 @@
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
+const { syncBarberiasSequence } = require('./sync-barberias-sequence')
 const prisma = new PrismaClient()
 
 function time(h, m) {
@@ -66,6 +67,7 @@ async function main() {
   for (const b of barberias) {
     await prisma.barberias.upsert({ where: { id: b.id }, update: b, create: b })
   }
+  await syncBarberiasSequence(prisma)
   console.log('  ✓ Barberías (2)')
 
   // ── CLIENTES (4) ──

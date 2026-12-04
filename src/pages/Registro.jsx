@@ -61,11 +61,11 @@ export default function Registro() {
       if (data.barberiaId) extras.barberiaId = data.barberiaId;
       login(data.nombre || form.nombre, rol, extras);
       setMsg({ tipo: 'success', texto: '¡Cuenta creada! Redirigiendo...' });
-      setTimeout(() => navigate(rol === 'barbero' ? '/barbero' : rol === 'barberia' ? '/barberia' : '/cliente'), 800);
+      navigate(rol === 'barbero' ? '/barbero' : rol === 'barberia' ? '/barberia' : '/cliente');
     } catch (err) {
       setMsg({ tipo: 'error', texto: err.message?.includes('Unique constraint')
         ? 'El correo o cédula ya están registrados.'
-        : 'Error al crear la cuenta. Intenta de nuevo.' });
+        : err.message || 'Error al crear la cuenta. Intenta de nuevo.' });
     } finally {
       setCargando(false);
     }
