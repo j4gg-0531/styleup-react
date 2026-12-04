@@ -34,6 +34,9 @@ const obtenerPorCliente = async (cedula_cliente) => {
   const citas = await prisma.citas.findMany({
     where: { cedula_cliente },
     include: {
+      clientes: {
+        select: { nombre: true, apellido: true, telefono: true }
+      },
       barberos: {
         select: { nombre: true, apellido: true }
       },

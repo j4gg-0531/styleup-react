@@ -32,6 +32,20 @@ function formato12h(hora24) {
 }
 
 function mapearCitaApi(c) {
+  const fechaIso = c.fecha ? c.fecha.split('T')[0] : undefined;
+  let fechaDia;
+  let fechaMes;
+  let fechaMesNum;
+  let fechaAnio;
+  if (fechaIso) {
+    const [anio, mes, dia] = fechaIso.split('-').map(Number);
+    const fechaLocal = new Date(anio, mes - 1, dia);
+    fechaDia = String(dia);
+    fechaMes = fechaLocal.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '').replace(/^./, ch => ch.toUpperCase());
+    fechaMesNum = fechaIso.split('-')[1];
+    fechaAnio = String(anio);
+  }
+
   return {
     id: c.id_cita,
     cedulaCliente: c.cedula_cliente,
@@ -43,15 +57,15 @@ function mapearCitaApi(c) {
       name: c.especialidades.especialidad,
       dur: c.especialidades.tiempo_estimado,
     } : undefined,
-    fecha: c.fecha?.split('T')[0],
+    fecha: fechaIso,
     hora: extraerHora(c.hora),
     hora12h: formato12h(extraerHora(c.hora)),
     horaInicio: extraerHora(c.hora),
     horaFin: extraerHora(c.hora_fin),
-    fechaDia: c.fecha ? String(parseInt(c.fecha.split('T')[0].split('-')[2] || '0', 10)) : undefined,
-    fechaMes: c.fecha ? new Date(c.fecha).toLocaleDateString('es-CO', { month: 'short' }).replace('.', '').replace(/^./, ch => ch.toUpperCase()) : undefined,
-    fechaMesNum: c.fecha ? c.fecha.split('T')[0].split('-')[1] : undefined,
-    fechaAnio: c.fecha ? c.fecha.split('T')[0].split('-')[0] : undefined,
+    fechaDia,
+    fechaMes,
+    fechaMesNum,
+    fechaAnio,
     estado: c.estado?.toLowerCase(),
     fechaCreacion: c.fecha_creacion,
   };
